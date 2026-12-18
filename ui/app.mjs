@@ -3,14 +3,17 @@ import { syncSettings } from './feedback.mjs'
 import { cat, icon } from './view.mjs'
 import { chapters, levels } from './catalog.mjs'
 import { sandbox } from './sandbox.mjs'
+import { table } from './table.mjs'
 import { play } from './play.mjs'
 import { cabinet, kitchenDecor } from './cabinet.mjs'
 import { learning } from './learning.mjs'
 import { eventEntry, eventRound } from './events.mjs'
+import { laboratory } from './laboratory.mjs'
+import { atlas } from './atlas.mjs'
 
 const root = document.querySelector('main')
 const nav = document.querySelector('nav')
-const tabs = { home: '厨房', map: '关卡', mine: '我的' }
+const tabs = { home: '厨房', map: '关卡', lab: '实验室', mine: '我的' }
 const stars = () => Object.values(state.stars).reduce((a, b) => a + b, 0)
 
 let nap
@@ -46,8 +49,12 @@ function kitchen(current) {
       <button class="primary" data-start="${current.number}">${game ? '继续冒险' : '开始第一关'} <span aria-hidden="true">▶</span></button>
     </div>
     <div class="stations">
+      <button class="fridge-door" data-go="foods">冰箱</button>
       <button class="stove-door" data-go="sandbox" aria-label="灶台 · 自由搭配">灶台</button>
+      <button class="book-door" data-go="rules">书本</button>
+      <button class="lab-door" data-go="lab">实验台</button>
       <button class="cabinet-door" data-go="cabinet">展示柜</button>
+      <button class="table-door" data-go="table">餐桌</button>
     </div>
   </section>`
   wake()
@@ -72,8 +79,37 @@ function overview(page) {
   </section>`
 }
 
+function study(page) {
+  const fromKitchen = root.querySelector('.kitchen')
+  const fromLab = root.querySelector('.laboratory')
+  const previous = [...root.childNodes]
+  const previousNav = nav.innerHTML
+  const y = window.scrollY
+  const destination = fromKitchen ? '厨房' : fromLab ? '实验室' : '原页'
+  root.innerHTML = `<section class="sheet study">
+    <button class="study-back">返回${destination}</button><div class="study-content"></div>
+  </section>`
+  const back = root.querySelector('.study-back')
+  back.onclick = () => {
+    if (fromKitchen) return go('home')
+    root.replaceChildren(...previous)
+    nav.innerHTML = previousNav
+    window.scrollTo(0, y)
+  }
+  const content = root.querySelector('.study-content')
+  if (page === 'lab') laboratory(content)
+  else atlas(content, page)
+  for (const button of nav.querySelectorAll('button')) {
+    button.setAttribute('aria-current', button.dataset.go === 'lab' && page === 'lab')
+    if (fromLab && button.dataset.go === 'lab') button.onclick = back.onclick
+  }
+  window.scrollTo(0, 0)
+}
+
 function go(page, exercise) {
   clearTimeout(nap)
+  if (page === 'lab' && root.querySelector('.laboratory')) return
+  if (['lab', 'rules', 'foods'].includes(page)) return study(page)
   const current = levels.find(level => level.number === state.current)
   nav.innerHTML = Object.entries(tabs).map(([key, name]) =>
     `<button data-go="${key}" aria-current="${key === (page === 'play' ? 'map' : page)}">${icon(key)}${name}</button>`
@@ -83,6 +119,7 @@ function go(page, exercise) {
   else if (page === 'play') play(root, current, start)
   else if (page === 'events') eventRound(root)
   else if (page === 'sandbox') sandbox(root)
+  else if (page === 'table') table(root)
   else if (exercise) play(root, exercise, practice, true)
   else overview(page)
   window.scrollTo(0, 0)
