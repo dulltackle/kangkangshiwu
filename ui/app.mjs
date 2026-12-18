@@ -2,6 +2,7 @@ import { state, save } from './store.mjs'
 import { cat, icon } from './view.mjs'
 import { chapters, levels } from './catalog.mjs'
 import { sandbox } from './sandbox.mjs'
+import { table } from './table.mjs'
 import { play } from './play.mjs'
 import { cabinet, kitchenDecor } from './cabinet.mjs'
 import { learning } from './learning.mjs'
@@ -19,6 +20,7 @@ function kitchen(current) {
     <button class="count" data-go="mine" aria-label="查看星级">${icon('star')} ${stars()}</button>
     <button class="stove-door" data-go="sandbox" aria-label="灶台 · 自由搭配">灶台</button>
     <button class="cabinet-door" data-go="cabinet">展示柜</button>
+    <button class="table-door" data-go="table">餐桌</button>
     ${kitchenDecor()}
     <div class="guide">${cat()}<p><b>星星</b>${game ? '一起接着做吧！' : '今天，吃点什么呢？'}</p></div>
     <div class="board">
@@ -57,6 +59,7 @@ function go(page, exercise) {
   else if (page === 'cabinet' || page === 'decor') cabinet(root, page === 'decor')
   else if (page === 'play') play(root, current, start)
   else if (page === 'sandbox') sandbox(root)
+  else if (page === 'table') table(root)
   else if (exercise) play(root, exercise, practice, true)
   else overview(page)
   window.scrollTo(0, 0)
