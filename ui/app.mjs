@@ -3,6 +3,7 @@ import { syncSettings } from './feedback.mjs'
 import { cat, icon } from './view.mjs'
 import { chapters, levels } from './catalog.mjs'
 import { sandbox } from './sandbox.mjs'
+import { planner } from './planner.mjs'
 import { table } from './table.mjs'
 import { play } from './play.mjs'
 import { cabinet, kitchenDecor } from './cabinet.mjs'
@@ -116,6 +117,7 @@ function go(page, exercise) {
   else if (page === 'cabinet' || page === 'decor') cabinet(root, page === 'decor')
   else if (page === 'play') play(root, current, start)
   else if (page === 'sandbox') sandbox(root)
+  else if (page === 'planner') planner(root)
   else if (page === 'table') table(root)
   else if (exercise) play(root, exercise, practice, true)
   else overview(page)

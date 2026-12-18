@@ -9,3 +9,4 @@
 .wash-check { display: flex; flex-wrap: wrap; gap: 6px 14px }
 .wash-check label { display: flex; align-items: center; min-height: 44px; gap: 6px }
 .wash-check input { width: 20px; height: 20px }
+.personal .week-days button { white-space: pre-line }
