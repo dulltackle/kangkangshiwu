@@ -97,7 +97,7 @@ function summary(row, factors) {
 function expense(costs, path, ctx) {
   const {factors, trace} = ctx
   let unknown = costs == null
-  let otherYuan = 0, ingredientYuan = 0, takeoutYuan = 0
+  let otherYuan = 0, ingredientYuan = 0, takeoutYuan = 0, unsplitYuan = 0
   for (const [i, line] of (costs ?? []).entries()) {
     const {kind, price} = line
     let {grossG, yuan} = line
@@ -117,12 +117,16 @@ function expense(costs, path, ctx) {
     yuan *= share
     if (kind === 'ingredient' || kind === 'loss') ingredientYuan += yuan
     else if (kind === 'takeout') takeoutYuan += yuan
+    else if (line.unsplit) unsplitYuan += yuan
     else otherYuan += yuan
     trace.push({section: '5.1', line, grossG, yuan})
   }
   takeoutYuan *= factors.takeout
-  const costYuan = otherYuan + ingredientYuan * factors.price + takeoutYuan
-  return {minCost: costYuan, costYuan: unknown ? null : costYuan, takeoutYuan}
+  const knownYuan = otherYuan + ingredientYuan * factors.price + takeoutYuan
+  const minCost = knownYuan + unsplitYuan
+  const maxCost = unknown ? null : knownYuan + unsplitYuan * factors.price
+  if (unsplitYuan > 0 && factors.price > 1) ctx.pending.push(path + ' 涨价情景需拆分食材费用')
+  return {minCost, maxCost, costYuan: minCost === maxCost ? minCost : null, takeoutYuan}
 }
 
 function mealChecks(entries, key, count) {
@@ -219,7 +223,8 @@ function records(plan, ctx) {
   const metrics = {
     activeMin: total(all, 'activeMin', days), weightedMin: total(all, 'weightedMin', days),
     longestMin: !all.length || all.some(e => e.values.longestMin == null) ? null : Math.max(...all.map(e => e.values.longestMin)),
-    minCost: total(all, 'minCost', days), minTime: total(all, 'minTime', days), maxTime: total(all, 'maxTime', days),
+    minCost: total(all, 'minCost', days), maxCost: total(all, 'maxCost', days),
+    minTime: total(all, 'minTime', days), maxTime: total(all, 'maxTime', days),
     costYuan: total(all, 'costYuan', days), takeoutYuan: total(all, 'takeoutYuan', days),
     washCount: total(all, 'washCount', meals.length),
     washMin: total(all, 'washMin', meals.length),
@@ -265,7 +270,9 @@ export function scoreBurden(plan, scenario = 'base') {
   for (const [key, [lo, hi]] of Object.entries(parts)) if (lo !== hi) pending.push(names[key] + '待核实')
   const scores = {
     convenience: add(parts.time, parts.operation, parts.decision, parts.procurement),
-    cost: metrics.costYuan == null ? [0, costScore(metrics.minCost / share)] : exact(costScore(metrics.costYuan / share)),
+    cost: metrics.costYuan == null ?
+      [metrics.maxCost == null ? 0 : costScore(metrics.maxCost / share), costScore(metrics.minCost / share)] :
+      exact(costScore(metrics.costYuan / share)),
     cleaning: add(parts.quantity, parts.difficulty, parts.areas),
   }
   const minutes = metrics.weightedMin == null ? null : metrics.weightedMin / share
