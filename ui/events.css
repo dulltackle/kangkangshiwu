@@ -1,0 +1,21 @@
+.event-entry, .event-draw button {
+  color: var(--mint); background: #e5f2d2; border-color: #88ae78;
+}
+.event-entry { margin-bottom: 12px }
+.event-round .dialog { margin-bottom: 12px }
+.event-round .dialog p { padding-block: 9px }
+.event-round .cat { width: 84px }
+.event-round .meal { width: 88px }
+.event-draw { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-weight: bold }
+.event-draw select {
+  background: #fffdf2; padding: 8px; min-height: 46px;
+  border-radius: 14px; border: 2px solid var(--line);
+}
+.event-deltas {
+  display: grid; gap: 6px 14px; grid-template-columns: repeat(auto-fit,minmax(min(245px,100%),1fr));
+}
+@media (max-width: 650px) {
+  .event-round .choices { display: grid; grid-template-columns: 1fr 1fr }
+  .event-draw select, .event-draw button { padding-inline: 6px }
+  .event-round .dialog .meal { width: 78px }
+}
