@@ -1,7 +1,3 @@
-.kitchen > .stove-door { position: absolute; left: 27%; top: 47%; translate: -50% 0; border-color: #854727 }
-@media (max-width: 900px), (max-aspect-ratio: 6/5) {
-  .kitchen > .stove-door { left: 2%; top: 44%; translate: none; padding: 8px }
-}
 .food-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) }
 .food-groups button { padding: 5px }
 .shelf { margin: 14px 0; grid-template-columns: repeat(5,minmax(0,1fr)) }

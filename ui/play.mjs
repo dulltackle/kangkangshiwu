@@ -1,4 +1,5 @@
 import { state, save } from './store.mjs'
+import { chime } from './feedback.mjs'
 import { cat, esc, meal } from './view.mjs'
 import { levels } from './catalog.mjs'
 import { scoreCard } from './score.mjs'
@@ -26,7 +27,7 @@ function evaluate(level, a) {
 function review(level, a, next, practice, rewards) {
   const { stars, checks } = evaluate(level, a)
   return `<div class="dialog">${cat(stars ? 5 : 3)}<p>
-      <b>${stars ? '过关啦！' : '再想一想'}这次获得 ${stars} 星 ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</b>
+      <b>${stars ? '过关啦！' : '再想一想'}这次获得 ${stars} 星 <span class="lit-stars">${'<i>★</i>'.repeat(stars)}${'☆'.repeat(3 - stars)}</span></b>
       你的预测 · ${esc(a.prediction)}<br>实际 · ${esc(level.actual)}
     </p></div>
     ${rewards}
@@ -114,6 +115,16 @@ export function play(root, level, start, practice = false) {
       const before = { ...state.stars }
       if (stars) state.stars[number] = Math.max(stars, state.stars[number] || 0)
       step('review', rewardFeedback(before))
+      if (stars) chime(72, 76, 79, 84)
+      else {
+        chime(67, 62)
+        const puzzled = root.querySelector('.dialog .cat')
+        setTimeout(() => {
+          if (!puzzled.isConnected) return
+          puzzled.outerHTML = cat(4)
+          chime(64, 67)
+        }, 1450)
+      }
     })
     for (const button of root.querySelectorAll('[data-field]')) {
       button.onclick = () => {

@@ -1,3 +1,4 @@
+import { cooking, serve } from '../feedback.mjs'
 import { scoreMeal } from '../../engine/meal.mjs'
 import { ingredient, equipment, bindIngredient } from '../pantry.mjs'
 import { esc, cat } from '../view.mjs'
@@ -72,7 +73,8 @@ function detail(id) {
 
 function options(key, list, a) {
   return `<div class="choices">${list.map((text, i) => `<button data-recipe="${key}" data-index="${i}" aria-label="${text}" aria-pressed="${a[key] === i}">
-    ${key === 'device' ? equipment(i * 3) : ''}${text}</button>`).join('')}</div>`
+    ${key === 'device' ? equipment(i * 3) : ''}${text}
+    ${key === 'device' && a.device === i ? cooking(i ? 'flame' : a.method ? 'steam' : 'bubble') : ''}</button>`).join('')}</div>`
 }
 
 export function plate(a) {
@@ -104,6 +106,7 @@ export function bindPlate(root, a, change) {
   function put(id) {
     if (!Object.hasOwn(foods, id)) return
     change({ pick: id, grams: { ...grams, [id]: grams[id] ?? (id === 'rice' ? 80 : foods[id].per) } })
+    serve(root.querySelector(`[data-remove="${id}"]`).parentElement.querySelector('.pantry-icon'))
   }
   const target = root.querySelector('.rice-plate')
   target.onclick = () => put(a.pick)
