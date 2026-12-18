@@ -153,5 +153,51 @@ document.addEventListener('click', e => {
   if (number) start(+number, !button.classList.contains('primary') && !!state.stars[number])
 })
 
+function setupScrollbar() {
+  const rail = document.getElementById('scrollbar')
+  const track = rail.querySelector('div')
+  const thumb = track.querySelector('i')
+  let limit, travel
+
+  function position() {
+    if (rail.hidden) return
+    const y = Math.max(0, Math.min(scrollY, limit))
+    thumb.style.transform = `translateY(${travel * y / limit}px)`
+    rail.classList.toggle('at-start', y < 1)
+    rail.classList.toggle('at-end', limit - y < 1)
+  }
+
+  function measure() {
+    const height = document.documentElement.scrollHeight
+    limit = height - document.documentElement.clientHeight
+    rail.hidden = limit <= 0
+    if (rail.hidden) return
+    thumb.style.height = (1 - limit / height) * 100 + '%'
+    travel = track.clientHeight - thumb.getBoundingClientRect().height
+    position()
+  }
+
+  rail.onpointerdown = event => {
+    if (!event.isPrimary || event.button !== 0) return
+    const { top, bottom } = thumb.getBoundingClientRect()
+    if (event.clientY < top || event.clientY > bottom) {
+      window.scrollBy(0, (event.clientY < top ? -1 : 1) * innerHeight * .7)
+      return
+    }
+    const start = scrollY
+    rail.setPointerCapture(event.pointerId)
+    rail.onpointermove = move => {
+      if (move.pointerId === event.pointerId && travel > 0) {
+        window.scrollTo(0, start + (move.clientY - event.clientY) * limit / travel)
+      }
+    }
+  }
+  rail.onlostpointercapture = () => { rail.onpointermove = null }
+  new ResizeObserver(measure).observe(root)
+  window.addEventListener('resize', measure)
+  window.addEventListener('scroll', position)
+}
+
+setupScrollbar()
 syncSettings()
 go('home')
