@@ -1,0 +1,19 @@
+legend[draggable=true] { cursor: grab }
+.time-inputs {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 12px 0;
+}
+.time-inputs label { display: flex; align-items: center; gap: 8px; font-weight: bold }
+.time-inputs input {
+  width: 5.5em; min-height: 46px; border-radius: 12px; padding: 6px 10px;
+  color: var(--mint); background: #fffdf3; border: 2px solid var(--line);
+}
+.time-inputs input:invalid { border-color: #be4926; background: #ffe2c6 }
+.timeline {
+  padding: 12px 16px; border: 2px dashed var(--line); border-radius: 16px;
+  background: #fffef8; margin: 14px 0;
+}
+.timeline div { display: flex; align-items: center; gap: 12px; font-weight: bold }
+.timeline span { flex: 1; height: 18px; border-radius: 8px; background: #f7e6ce }
+.timeline i { display: block; height: 100%; border-radius: 8px; background: #487ca5 }
+.timeline div + div i { background: #dc6535 }
+.timeline output { display: block; color: var(--mint); font-size: .95em; margin-top: 4px }

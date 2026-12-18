@@ -1,0 +1,39 @@
+.medal {
+  display: block; width: 78px; aspect-ratio: 1; background: url(../assets/badges.webp) no-repeat;
+  background-size: 509.81818% 408%;
+}
+.shelves {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(138px, 46%), 1fr));
+  gap: 14px 8px; background: #bc8050; padding: 12px; border-radius: 18px;
+}
+.collectible {
+  display: grid; justify-items: center; align-content: start; padding: 10px 4px;
+  background: #ffeecf; border-radius: 12px; box-shadow: 0 5px #935526;
+}
+.collectible b { color: #795537; font-size: 14px }
+.collectible.earned { background: #fffdf3 }
+.earned b { color: var(--mint) }
+.collectible:not(.earned) .medal { filter: grayscale(.9); opacity: .6 }
+.reward {
+  display: inline-flex; align-items: center; gap: 10px; text-align: left; margin: 0 10px 18px 0;
+  background: #ffedb0; padding: 6px 14px;
+}
+.reward .medal { width: 52px }
+.ornament {
+  display: block; aspect-ratio: 1; width: 100%; background: url(../assets/decorations.webp) no-repeat;
+  background-size: 400% 300%; filter: drop-shadow(0 4px 3px #67321155);
+}
+.table-decor { position: absolute; width: 44%; left: 105%; bottom: 6%; pointer-events: none }
+.collectible .ornament { width: 88px }
+.collectible button { min-width: 80%; padding: 4px 8px; margin: 6px 0 4px }
+.earned button { color: white; background: var(--mint) }
+.decor-preview {
+  color: var(--ink); background: var(--paper); border-radius: 24px; border: 3px solid #854727;
+  text-align: center; padding: 12px; width: min(94vw, 400px);
+}
+.decor-preview::backdrop { background: #40220fb0 }
+.decor-preview h2 { margin-top: 0 }
+.decor-preview div {
+  background: url(../assets/kitchen.webp) 55% 97%/200% auto;
+  margin-bottom: 16px; border-radius: 12px; padding: 5% 28%;
+}

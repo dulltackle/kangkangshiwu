@@ -1,0 +1,40 @@
+.curve-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(310px,100%),1fr)); gap: 12px }
+.curve-grid > * { padding: 12px 18px; background: #fffdf3; border: 2px solid var(--line); border-radius: 18px }
+.curve-grid output { float: right; font-weight: bold; color: var(--mint) }
+.curve-grid input { margin: 0; width: 100%; height: 38px; display: block }
+.curve-grid svg { display: block; max-width: 380px; margin: auto }
+
+.pantry-icon {
+  display: inline-block; width: 52px; aspect-ratio: 1; vertical-align: middle;
+  background-repeat: no-repeat; pointer-events: none; flex-shrink: 0;
+}
+.pantry-drag { position: fixed; z-index: 8; transform: translate(-50%, -50%); width: 72px }
+.rice-work { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 20px; margin-block: 14px }
+.rice-pantry { display: grid; grid-template-columns: repeat(3, 1fr) }
+.rice-pantry button { touch-action: none; cursor: grab; padding: 6px; user-select: none }
+.rice-pantry .pantry-icon { display: block; margin: auto }
+.rice-detail { font-size: 15px; margin: 14px 0 0 }
+.rice-plate {
+  width: 100%; border: 2px dashed #358569; box-shadow: none; background: #ecf6dd;
+  padding: 5px; color: #22573f; margin-bottom: 6px;
+}
+.rice-plate.over { background: #b4e2a8 }
+.rice-plate .cat { width: 52px }
+.rice-tools, .rice-row { display: flex; align-items: center; gap: 8px; margin: 6px 0 }
+.rice-tools { flex-wrap: wrap; gap: 12px 16px; margin-bottom: 14px }
+.rice-tools .choices { flex: 1 1 auto }
+.rice-tools button, .rice-row button { padding: 6px 10px }
+.rice-tools .pantry-icon, .rice-row .pantry-icon { width: 36px }
+.rice-row b { flex: 1 }
+.rice-row input { width: 5.5em; color: var(--mint); background: white; border: 1px solid var(--line); border-radius: 12px; padding: 8px }
+@media (max-width: 740px) {
+  .rice-work { grid-template-columns: minmax(0,1fr); gap: 10px }
+  .rice-pantry .pantry-icon { width: 45px }
+  .rice-detail { font-size: 14px }
+  .rice-row { gap: 5px }
+}
+.rice-recap { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums }
+.rice-recap th, .rice-recap td { text-align: left; padding: 6px 4px }
+.rice-recap tr:nth-child(odd) { background: #f7eace }
+.rice-recap td:last-child { color: var(--mint); font-weight: 700 }
+@media (max-width: 400px) { .rice-recap { font-size: 13px } }

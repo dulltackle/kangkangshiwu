@@ -1,0 +1,25 @@
+[data-carry] { touch-action: none; user-select: none; cursor: grab }
+.week-moving { position: relative; z-index: 4; opacity: .7; pointer-events: none }
+.week-target { outline: 4px solid var(--mint) }
+.boxes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0 }
+.boxes button { padding: 7px 2px }
+.boxes .meal { display: block; width: min(96px, 100%); margin: auto }
+.boxes [aria-pressed=true] { background: #d5f2ce; border-color: var(--mint) }
+.week-days { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; margin: 14px 0 }
+.week-days button { padding: 8px 0; font-size: 15px; border-radius: 12px }
+.week-days [aria-pressed=true] { background: #d5f2ce; border-color: var(--mint) }
+.week-days button small { font-size: 13px }
+.week-menu { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px }
+.week-menu button { padding: 6px 1px; font-size: 15px }
+.week-menu small { font-size: 12px }
+.week-menu .meal { width: 66px; display: block; margin: auto }
+.week-plates > div {
+  display: grid; align-items: center; grid-template-columns: 1fr 44px 38px 44px 46px;
+  text-align: center; margin: 8px 0; gap: 4px;
+}
+.week-plates button { padding: 4px 0; font-size: 15px }
+.week-plates [aria-pressed=true] { background: #d5f2ce; border-color: var(--mint) }
+@media (max-width: 750px) {
+  .week-menu { grid-template-columns: repeat(3,1fr) }
+  .week-menu .meal { width: 46px }
+}

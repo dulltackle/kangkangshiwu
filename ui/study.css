@@ -1,0 +1,32 @@
+.study h1 svg { width: 1.3em; vertical-align: middle; margin-right: 8px }
+.study .curve-grid { margin: 20px 0 }
+.study .plot { clear: both }
+.study label { display: block; font-weight: bold }
+.study small { margin: 10px 0 4px }
+.study .calculation { background: #e1f2d8; border-radius: 12px; padding: 8px 12px; margin: 0 }
+.study .curve-grid .choices { margin-bottom: 12px }
+.study .choices button { padding: 8px }
+.study-content > .choices, .laboratory > .choices { display: grid; grid-template-columns: repeat(5, 1fr) }
+@media (max-width: 365px) {
+  .study .choices button { padding-inline: 3px }
+  .study .curve-grid > div { padding: 10px; font-size: 14px }
+}
+.study .curve-grid .choices button { font-size: 15px; padding-inline: 4px }
+.study h1 { min-height: 48px; display: flex; align-items: center }
+.study-back { float: right; padding: 6px 10px; font-size: 15px }
+.study-links { margin: 16px 0 }
+.atlas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px }
+.atlas article { background: #fffdf3; border: 2px solid var(--line); padding: 0 16px 12px; border-radius: 18px }
+.atlas h2 { margin-top: 0 }
+.atlas h2 > span { margin-right: 8px }
+.entries {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(124px,46%),1fr));
+  max-height: 52svh; align-content: start; gap: 10px; overflow-y: auto; padding: 4px 4px 10px;
+}
+.entries button { padding: 6px; font-size: 15px }
+.entries button[aria-pressed=true] { background: #d5f2ce; border-color: var(--mint) }
+.entries span { display: block; max-width: 100%; margin: 0 auto 4px }
+@media (max-width: 720px) {
+  .atlas { grid-template-columns: 1fr }
+  .entries { max-height: 32svh; grid-template-columns: repeat(auto-fit,minmax(min(98px,46%),1fr)) }
+}
