@@ -1,19 +1,8 @@
-import { newRecord, personalPlan, slots, safety, goals, review } from './personal.mjs'
+import { newRecord, personalPlan, slots, safety, goals, review, gaps } from './personal.mjs'
 import { assessEligibility } from '../engine/eligibility.mjs'
 import { foods } from './recipes.mjs'
-import { vitamins, minerals, references, equivalents } from '../engine/nutrition-reference.mjs'
 import { comparePlans } from '../engine/compare.mjs'
 
-const labels = {
-  transFat: '反式脂肪', addedSugar: '添加糖', linoleic: '亚油酸', ala: 'α-亚麻酸',
-  saturatedFat: '饱和脂肪', carbs: '可利用碳水', fat: '脂肪'
-}
-export function gaps(id) {
-  const data = foods[id].profile.nutrients
-  return Object.keys({ ...labels, ...vitamins, ...minerals }).filter(k => data[k] == null &&
-    (!equivalents[k] || Object.keys(equivalents[k]).some(name => data[name] == null)))
-    .map(k => [k, labels[k] ?? references[k].name])
-}
 export function ingredients(a, records) {
   return [...new Set(a.days.flat().filter(Boolean).flatMap(row => Object.keys(records[row.version - 1].grams)))]
 }
@@ -45,22 +34,8 @@ export function plan(a, records) {
   }
   const days = a.days.map((items, i) => {
     const meals = items?.map((row, j) => {
-      const source = personalPlan(records[row.version - 1])
+      const source = personalPlan(records[row.version - 1], a.labels)
       const meal = source.days[0].meals[0]
-      for (const [index, item] of meal.nutrition.items.entries()) {
-        if (row.slot === 'supplement') item.role = 'supplement'
-        const values = a.labels[item.id.slice(4)]
-        if (!values) continue
-        const nutrients = { ...item.profile.nutrients }
-        for (const [key, value] of Object.entries(values)) {
-          if (value === '') continue
-          nutrients[key] = +value
-          evidence[`days[${i}].meals[${j}].nutrition.items[${index}].profile.nutrients.${key}`] = {
-            kind: 'estimated', source: '产品营养标签', basis: '同规格每 100 g 标示量', date: a.date
-          }
-        }
-        item.profile = { ...item.profile, nutrients }
-      }
       const onlyBatch = row.batch && row.charge === 'none'
       if (row.batch) {
         meal.batchId = 'b' + row.batch

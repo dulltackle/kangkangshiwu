@@ -8,6 +8,18 @@ function close(actual, expected) {
   assert.ok(Math.abs(actual - expected) < 1e-10, `${actual} ≠ ${expected}`)
 }
 
+test('只缺配送费和自动等待时长，不涉及食材或动手的情景分差确定为零', () => {
+  const plan = structuredClone(riceMeal)
+  const burden = plan.days[0].meals[0].burden
+  delete burden.weightedMin
+  burden.time = [{ kind: 'auto', minutes: null }]
+  burden.costs = [{ kind: 'delivery', yuan: null }]
+  const result = comparePlans([plan])
+  for (const scenario of ['price', 'slow', 'both']) {
+    assert.deepEqual(result[scenario].deltas[0].total, [0, 0])
+  }
+})
+
 test('例二三种不利情景独立核算，保留原版、分差和执行风险', () => {
   const original = structuredClone(rotation)
   const result = comparePlans([original])

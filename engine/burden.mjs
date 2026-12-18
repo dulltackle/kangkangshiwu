@@ -19,6 +19,15 @@ export const costScore = yuan => interpolate(yuan, costNodes)
 const exact = value => [value, value]
 const known = (value, max) => value == null ? [0, max] : exact(value)
 
+function recorded(row, path, evidence) {
+  if (!evidence) return row
+  const result = {...row}
+  for (const key of Object.keys(row)) {
+    if (evidence[path + '.' + key]?.kind === 'unknown') result[key] = null
+  }
+  return result
+}
+
 function allocation({allocation}, path, {id, errors}) {
   if (allocation == null) return 1
   const shares = Object.values(allocation)
@@ -32,16 +41,26 @@ function allocation({allocation}, path, {id, errors}) {
 
 function timing(time, path, ctx) {
   const {trace} = ctx
-  let cursor = 0, unknown = false
-  const spans = time.map((line, i) => {
-    const {kind, start = cursor} = line
-    const duration = line.extraMin ?? line.minutes
+  let cursor = 0, unknown = false, uncertainStart = false, floating = 0
+  const spans = time.map((raw, i) => {
+    const line = recorded(raw, `${path}.time[${i}]`, ctx.evidence)
+    const {kind} = line
+    const duration = raw.extraMin != null ? line.extraMin : line.minutes
     if (duration == null && kind !== 'free') unknown = true
     const minutes = (duration ?? 0) * allocation(line, `${path}.time[${i}]`, ctx)
+    const coefficient = coefficients[kind]
+    if (line.start === null || uncertainStart && line.start == null) {
+      unknown = uncertainStart = true
+      const weighted = minutes * coefficient * (kind === 'active' ? ctx.factors.slow : 1)
+      floating = line.start === null ? Math.max(floating, weighted) : floating + weighted
+      return null
+    }
+    if (duration == null) uncertainStart = true
+    const start = line.start ?? cursor
     const end = start + minutes
     cursor = Math.max(end, cursor)
-    return {start, end, wash: line.task === 'wash', coefficient: coefficients[kind]}
-  })
+    return {start, end, wash: line.task === 'wash', coefficient}
+  }).filter(Boolean)
   const cuts = [...new Set(spans.flatMap(s => [s.start, s.end]))].sort((a, b) => a - b)
   let activeMin = 0, washMin = 0, tenths = 0
   for (let i = 1; i < cuts.length; i++) {
@@ -56,7 +75,7 @@ function timing(time, path, ctx) {
     if (current.some(s => s.wash)) washMin += minutes * factor
     tenths += minutes * (coefficient * 10) * factor
   }
-  if (unknown) return {minTime: tenths / 10}
+  if (unknown) return {minTime: Math.max(floating, tenths / 10)}
   return {activeMin, washMin, weightedMin: tenths / 10, longestMin: activeMin, minTime: tenths / 10}
 }
 
@@ -98,7 +117,8 @@ function expense(costs, path, ctx) {
   const {factors, trace} = ctx
   let unknown = costs == null
   let otherYuan = 0, ingredientYuan = 0, takeoutYuan = 0, unsplitYuan = 0
-  for (const [i, line] of (costs ?? []).entries()) {
+  for (const [i, raw] of (costs ?? []).entries()) {
+    const line = recorded(raw, `${path}.costs[${i}]`, ctx.evidence)
     const {kind, price} = line
     let {grossG, yuan} = line
     if (line.included) yuan = 0
@@ -143,6 +163,7 @@ function mealChecks(entries, key, count) {
 }
 
 function contribution(burden, path, fraction, ctx) {
+  burden = recorded(burden, path, ctx.evidence)
   const times = burden.time ? timing(burden.time, path, ctx) :
     {weightedMin: burden.weightedMin, minTime: burden.weightedMin ?? 0}
   times.maxTime = times.weightedMin
@@ -258,7 +279,8 @@ export function scoreBurden(plan, scenario = 'base') {
     slow: scenario === 'slow' || scenario === 'both' ? 1.2 : 1
   }
   const row = plan.summary?.burden
-  const {metrics, parts, daily = []} = row ? summary(row, factors) : records(plan, {trace, pending, errors, factors, id: plan.id})
+  const {metrics, parts, daily = []} = row ? summary(recorded(row, 'summary.burden', plan.evidence), factors) :
+    records(plan, {trace, pending, errors, factors, id: plan.id, evidence: plan.evidence})
   if (errors.length) return {ok: false, errors}
   const share = plan.scope === 'week' ? 1 : plan.share
   if (plan.scope === 'week') metrics.monthlyYuan = metrics.costYuan == null ? null : metrics.costYuan * 30

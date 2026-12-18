@@ -32,7 +32,7 @@ export function scoreMeal(plan, scenario) {
       ok: true, origin: plan.origin, ...context, suggestions, contribution, contributionOnly, gaps, evidence, evidenceLevel, risk,
       status, reasons: [...reasons, '请先组合成完整一餐再比较'], rankable: false, grade: null,
       scores: null, total: null, displayScores: null, displayTotal: null,
-      pending: [...eligibility.pending, ...nutrition.pending],
+      pending: [...eligibility.pending, ...nutrition.pending], daily: nutrition.daily,
       trace: [...eligibility.trace, ...nutrition.trace, rule]
     }
   }

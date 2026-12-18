@@ -1,40 +1,91 @@
-const warning = () => {
-  document.getElementById('warning').textContent = '本机保存失败，请检查浏览器存储权限和可用空间。'
+const warning = message => {
+  document.getElementById('warning').textContent = message
 }
 
-let db
+const failure = '本机存档不可用，请检查浏览器存储权限和可用空间后刷新。'
+const draftKey = 'kitchen-pending'
+let db, revision, writing, pending = 0
 async function load() {
   const request = indexedDB.open('kangkangshiwu', 1)
   request.onupgradeneeded = () => request.result.createObjectStore('kitchen')
-  return new Promise((resolve, reject) => {
+  const opened = await new Promise((resolve, reject) => {
     request.onerror = reject
-    request.onsuccess = () => {
-      db = request.result
-      const read = db.transaction('kitchen').objectStore('kitchen').get('local')
-      read.onsuccess = () => resolve(read.result)
-      read.onerror = reject
+    request.onsuccess = () => resolve(request.result)
+  })
+  return new Promise((resolve, reject) => {
+    const transaction = opened.transaction('kitchen')
+    const store = transaction.objectStore('kitchen')
+    const read = store.get('local')
+    const version = store.get('revision')
+    transaction.onabort = reject
+    transaction.oncomplete = () => {
+      db = opened
+      revision = version.result ?? null
+      resolve(read.result)
     }
   })
 }
 
-export let state = await load().catch(warning) || { current: 1, stars: {}, games: {} }
+async function resume() {
+  const saved = await load()
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(draftKey))
+    if (!draft) return saved
+    sessionStorage.removeItem(draftKey)
+    if (draft.revision === revision || draft.writing === revision) {
+      await write(draft.data)
+      return draft.data
+    }
+  } catch {
+    warning(failure)
+  }
+  return saved
+}
 
-function write(data) {
-  const transaction = db.transaction('kitchen', 'readwrite')
-  transaction.objectStore('kitchen').put(data, 'local')
-  transaction.commit()
-  return transaction
+export let state = await resume().catch(() => warning(failure)) || { current: 1, stars: {}, games: {} }
+
+window.addEventListener('pagehide', () => {
+  if (!pending) return
+  try {
+    sessionStorage.setItem(draftKey, JSON.stringify({ revision, writing, data: state }))
+  } catch {
+    warning(failure)
+  }
+})
+
+function write(data, importing = false) {
+  return new Promise((resolve, reject) => {
+    if (!db) return reject(new Error(failure))
+    const transaction = db.transaction('kitchen', 'readwrite')
+    const store = transaction.objectStore('kitchen')
+    const version = store.get('revision')
+    version.onsuccess = () => {
+      if ((version.result ?? null) !== revision) {
+        const result = importing ? '导入已取消' : '本页未保存'
+        reject(new Error('其他页面已更新存档，' + result + '。请刷新后重试。'))
+        transaction.abort()
+        return
+      }
+      store.put(data, 'local')
+      writing = crypto.getRandomValues(new Uint32Array(4)).join('-')
+      store.put(writing, 'revision')
+      transaction.commit()
+    }
+    transaction.oncomplete = () => {
+      revision = writing
+      writing = undefined
+      resolve()
+    }
+    transaction.onabort = () => reject(new Error(failure))
+  })
 }
 
 export function save() {
-  if (db) write(state).onabort = warning
+  pending++
+  write(state).catch(error => warning(error.message)).finally(() => pending--)
 }
 
 export async function restore(data) {
-  await new Promise((resolve, reject) => {
-    const transaction = write(data)
-    transaction.oncomplete = resolve
-    transaction.onabort = reject
-  })
+  await write(data, true)
   state = data
 }

@@ -77,6 +77,8 @@ export function scoreCard(result, title) {
     <details><summary>原因与改良</summary>
       ${gaps?.length ? `<p>最大缺口 · ${list(gaps)}</p>` : ''}
       <p>${list([...result.reasons, ...result.warnings ?? []])}</p>
+      ${result.share && result.daily?.[0]?.anomalies.length
+        ? `<p class="no">本餐核查 · ${list(result.daily[0].anomalies)}</p>` : ''}
       ${result.gaps.length ? `<p>${result.share ? '其余餐' : '全周'} · ${list(result.gaps)}</p>` : ''}
       <p>${list(result.suggestions ?? [])}</p>
       ${result.adoption ? `<p>${esc(result.adoption)}</p>` : ''}

@@ -80,6 +80,17 @@ const milk = {
   }
 }
 
+test('实食量或原料标签明确标注未知时，不以留存数字核定摄入量', () => {
+  const plan = meal({ items: [milk] })
+  const path = 'days[0].meals[0].nutrition.items[0]'
+  plan.evidence = { [path + '.amount']: { kind: 'unknown' } }
+  assert.equal(scoreNutrition(plan).average.calcium, null)
+  plan.evidence = { [path + '.profile.nutrients.calcium']: { kind: 'unknown' } }
+  const result = scoreNutrition(plan)
+  assert.equal(result.average.calcium, null)
+  assert.equal(result.average.protein, 7.5)
+})
+
 test('生重、液态标签、调味与补充剂按实际可食量汇入，换算依据可追溯', () => {
   const items = [
     milk,

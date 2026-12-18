@@ -21,8 +21,16 @@ function changes(before, after) {
 function scenarioChanges(before, after, scenario) {
   const delta = changes(before, after)
   if (!delta) return null
-  const cost = scenario === 'slow' ? [0, 0] : difference(before.scores.cost, after.scores.cost)
-  const time = scenario === 'slow' || scenario === 'both'
+  const records = before.burden.trace.filter(row => row.burden)
+  const incomplete = before.burden.daily.includes(null)
+  const affected = line => !line.included && (scenario === 'takeout'
+    ? line.kind === 'takeout' : line.unsplit || ['ingredient', 'loss'].includes(line.kind))
+  const price = incomplete || !records.length || records.some(({ burden }) =>
+    !burden.costs || burden.costs.some(affected))
+  const slow = incomplete || !records.length || records.some(({ burden }) =>
+    !burden.time || burden.time.some(line => line.kind === 'active'))
+  const cost = price && scenario !== 'slow' ? difference(before.scores.cost, after.scores.cost) : [0, 0]
+  const time = slow && (scenario === 'slow' || scenario === 'both')
     ? difference(before.parts.burden.time, after.parts.burden.time) : [0, 0]
   delta.total = [cost[0] + time[0], Math.min(0, cost[1] + time[1])]
   return delta

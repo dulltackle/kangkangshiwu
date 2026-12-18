@@ -1,9 +1,43 @@
 import { foods, recipeItems } from './recipes.mjs'
 import { validateRecipe } from './recipe-editor.mjs'
 import { scoreMeal } from '../engine/meal.mjs'
+import { references, equivalents, units as nutrientUnits } from '../engine/nutrition-reference.mjs'
+
+const labels = {
+  transFat: '反式脂肪', addedSugar: '添加糖', linoleic: '亚油酸', ala: 'α-亚麻酸',
+  saturatedFat: '饱和脂肪', carbs: '可利用碳水', fat: '脂肪', energy: '能量', oil: '烹调油'
+}
+export function gaps(id) {
+  const data = foods[id]?.profile.nutrients ?? {}
+  return Object.keys({ ...labels, ...references }).filter(k => data[k] == null &&
+    (!equivalents[k] || Object.keys(equivalents[k]).some(name => data[name] == null)))
+    .map(k => [k, labels[k] ?? references[k].name])
+}
+
+export const doseUnits = { '片': '片', '粒': '粒', g: 'g', mL: 'mL' }
+export const product = slot => ({
+  per: slot === 'drink' ? '100' : '1', unit: slot === 'drink' ? 'mL' : '片', amount: '', nutrients: {}
+})
+
+export function productInfo({ amount, per, unit, nutrients }) {
+  const entries = gaps().filter(([key]) => nutrients[key]).map(([key, name]) =>
+    name + ' ' + +nutrients[key] + ' ' + nutrientUnits[key])
+  return `实吃 ${+amount} ${unit} · 产品标签每 ${+per} ${unit} · ${entries.join('、') || '未补录'}`
+}
 
 export const slots = {
   breakfast: '早餐', lunch: '午餐', dinner: '晚餐', side: '配菜', snack: '加餐', drink: '饮品', supplement: '补充剂'
+}
+export function recipeSlots(current) {
+  return Object.fromEntries(Object.entries(slots).filter(([k]) =>
+    !['supplement', 'drink'].includes(k) || k === current))
+}
+export function labelInfo({ labels }) {
+  return Object.entries(labels ?? {}).flatMap(([id, values]) => {
+    const entries = gaps(id).filter(([key]) => values[key]).map(([key, name]) =>
+      name + ' ' + +values[key] + ' ' + nutrientUnits[key])
+    return entries.length ? [foods[id].name + ' · 标签补录 · 每 100 g · ' + entries.join('、')] : []
+  })
 }
 export const goals = { lose: '减脂', maintain: '维持' }
 export const amounts = { unknown: '未知', measured: '实测 · 本人称重', estimated: '有据估算 · 包装标重分摊' }
@@ -63,8 +97,13 @@ export function checkRecord(a) {
     if (!(+a.denominator > 0)) return '份额分母须大于 0。'
     if (!(+a.numerator > 0 && +a.numerator <= +a.denominator)) return '份额须大于 0 且不超过 1。'
   }
-  const recipeError = validateRecipe(a)
-  if (recipeError) return recipeError
+  if (a.product) {
+    if (!(+a.product.amount > 0)) return '实吃剂量须大于 0。'
+    if (!(+a.product.per > 0)) return '标签基数须大于 0。'
+  } else {
+    const recipeError = validateRecipe(a)
+    if (recipeError) return recipeError
+  }
   for (const [id, row] of Object.entries(a.receipts)) {
     const { name } = foods[id]
     if (row.cooked && !(+row.cooked > 0)) return name + '熟重须大于 0。'
@@ -74,8 +113,7 @@ export function checkRecord(a) {
     if (row.gross && +row.gross < +a.grams[id] && a.amount !== 'unknown') return name + '毛重不能小于可食量，请核对生熟口径。'
   }
   if (a.bills === 'unknown' && (Object.values(a.extra).some(Boolean) || a.price || a.uses || a.lifetime)) return '请核实其他费用来源。'
-  if (a.clock === 'unknown' && a.times.length) return '请核实计时来源。'
-  if (a.clean === 'unknown' && (a.tools.trim() || Object.values(a.wash).some(Boolean))) return '请核实清洗来源。'
+  if (a.times.some(t => +t.start < 0 || +t.minutes < 0)) return '计时起点与时长须为非负数。'
   if (+a.hours < 0 || +a.duration < 0) return '储存与复热时长须为非负数。'
   if (a.method === 2 && a.safety === 'pass' &&
     ([a.storage, a.thaw, a.reheat].includes('unknown') || !a.temperature || !a.hours || !(+a.duration > 0))) {
@@ -126,17 +164,40 @@ function workload(a, evidence) {
   return { costs, time, wash, operation: flags(a.operation), decision: flags(a.decision) }
 }
 
-export function personalPlan(a) {
+export function personalPlan(a, weekLabels) {
   const { id, date, slot } = a
   const evidence = {}
   const items = recipeItems(a.grams)
   items.forEach((item, i) => {
     const key = 'days[0].meals[0].nutrition.items[' + i + ']'
+    const food = item.id.slice(4)
+    const nutrients = { ...item.profile.nutrients }
+    for (const values of [weekLabels?.[food], a.labels?.[food]]) {
+      for (const [k, value] of Object.entries(values ?? {})) {
+        if (value === '') continue
+        nutrients[k] = +value
+        evidence[key + '.profile.nutrients.' + k] = {
+          kind: 'estimated', source: '产品营养标签', basis: '同规格每 100 g 标示量', date, unit: nutrientUnits[k]
+        }
+      }
+    }
+    item.profile = { ...item.profile, nutrients }
     if (a.amount === 'unknown') item.amount = null
     evidence[key + '.amount'] = { kind: a.amount, source: amounts[a.amount], basis: amounts[a.amount], unit: 'g', date }
     const { source, version, basis } = item.profile
     evidence[key + '.profile'] = { kind: 'estimated', source, version, basis, unit: 'g' }
   })
+  if (a.product) {
+    const { per, unit, amount, nutrients } = a.product
+    const key = 'days[0].meals[0].nutrition.items[0]'
+    const source = '产品营养标签'
+    const basis = `每 ${+per} ${unit} 标示量`
+    evidence[key + '.amount'] = { kind: 'measured', source: '本人实吃记录', unit, date }
+    evidence[key + '.profile'] = { kind: 'estimated', source, basis, unit, date }
+    items.push({ id, amount: +amount, unit, role: slot, state: 'ready',
+      profile: { per: +per, unit, state: 'ready', source, basis,
+        nutrients: Object.fromEntries(Object.entries(nutrients).map(([k, value]) => [k, num(value)])) } })
+  }
   const meal = { id, slot, versionId: id, complete: true, portions: +a.portions, nutrition: { items }, burden: workload(a, evidence) }
   const tastings = a.tastings.map((t, i) => {
     const row = { date: t.date, origin: 'personal' }
@@ -166,6 +227,20 @@ const selections = { slot: slots, goal: goals, amount: amounts, storage, thaw, r
 
 function validShape(a, n) {
   const template = newRecord('m' + n)
+  if (a?.product !== undefined) {
+    template.product = product(a.slot)
+    const p = a.product
+    if (!['drink', 'supplement'].includes(a.slot) || Object.keys(a.grams).length ||
+      !matches(p, template.product) || !Object.hasOwn(doseUnits, p.unit) || ![p.amount, p.per].every(decimal) ||
+      !object(p.nutrients) || !Object.entries(p.nutrients).every(([key, value]) =>
+        gaps().some(([k]) => k === key) && typeof value === 'string' && decimal(value))) return false
+  }
+  if (a?.labels !== undefined) {
+    template.labels = {}
+    if (!object(a.labels) || !Object.entries(a.labels).every(([id, values]) =>
+      Object.hasOwn(a.grams, id) && object(values) && Object.entries(values).every(([key, value]) =>
+        gaps(id).some(([k]) => k === key) && typeof value === 'string' && decimal(value)))) return false
+  }
   if (a?.pick !== null) template.pick = 0
   if (!matches(a, template) || a.id !== template.id || (a.parent &&
     (!/^m[1-9]\d*$/.test(a.parent) || +a.parent.slice(1) >= n))) return false

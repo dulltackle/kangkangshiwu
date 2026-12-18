@@ -1,12 +1,12 @@
 import { state, save } from './store.mjs'
 import { esc, cat } from './view.mjs'
-import { goals, slots, safety, review, checks, amounts, sources, prices } from './personal.mjs'
+import { goals, slots, safety, review, checks, amounts, sources, prices, gaps, productInfo, recipeSlots, labelInfo } from './personal.mjs'
 import { bindWeekDrag, weekReport } from './week.mjs'
 import { scoreCard } from './score.mjs'
 import { scoreWeek } from '../engine/week.mjs'
 import { comparison } from './week-comparison.mjs'
 import { comparePlans } from '../engine/compare.mjs'
-import { newWeek, dateAt, plan, error, extra, gaps, ingredients, ranges } from './week-plan.mjs'
+import { newWeek, dateAt, plan, error, extra, ingredients, ranges } from './week-plan.mjs'
 import { foods } from './recipes.mjs'
 import { units } from '../engine/nutrition-reference.mjs'
 
@@ -48,6 +48,15 @@ export function planner(root) {
       input.oninput = () => {
         const alert = root.querySelector('[role=alert]')
         if (alert) alert.textContent = ''
+        const a = state.weekDraft
+        if (a && row[key] !== input.value) {
+          if (key === 'source') row.safety = 'pending'
+          if (row === a && ['target', 'goal'].includes(key) || Object.values(a.labels).includes(row)) {
+            a.review = 'pending'
+            const index = inputs.findIndex(field => field.key === 'review')
+            root.querySelector(`[data-input="${index}"]`).value = a.review
+          }
+        }
         row[key] = input.value
         save()
       }
@@ -61,7 +70,9 @@ export function planner(root) {
     return `<article class="receipt"><h3>${esc(label(n))}</h3>
       <p>${r.method === 2 ? '复热' : '现做'} · 本人实测口味${stats?.taste == null ? '未知' : '均值 ' + +stats.taste.toFixed(2)}，
         观察 ${stats?.observedDays ?? 0} 天，最低 ${stats?.minimumTaste ?? '未知'}。安全${safety[r.safety]}。</p>
-      <p>用量 · ${amounts[r.amount]}，营养按 USDA 食材档案及补录标签估算。</p>
+      <p>${r.product ? esc(productInfo(r.product)) :
+        '用量 · ' + amounts[r.amount] + '，营养按 USDA 食材档案及补录标签估算。'}</p>
+      ${labelInfo(r).map(text => `<small>${esc(text)}</small>`).join('')}
       ${Object.entries(r.receipts).map(([key, bill]) =>
         `<small>${foods[key].name} · ${r.amount === 'unknown' ? '未知' : +r.grams[key] + ' g'} · ${esc(bill.date || '日期未填')} · ${prices[bill.kind]}</small>`).join('')}
       <p>${sources.bills[r.bills]} · ${sources.clock[r.clock]} · ${sources.clean[r.clean]}</p></article>`
@@ -114,7 +125,7 @@ export function planner(root) {
       const n = i + 1
       return `<article class="receipt"><h3>第 ${n} 批</h3>
         <p>在餐桌单独登记整批的小票、计时、操作和洗具，在此引用其负担。营养与试吃仍按日历中的实吃版本，跨周只分摊本周吃掉的份数。</p>
-        <div class="meal-fields">${field(batch, 'source', '整批负担记录 ' + n, versions)}
+        <div class="meal-fields">${field(batch, 'source', '整批负担记录 ' + n, versions, refresh)}
         ${field(batch, 'total', '整批实吃份数 ' + n)}${field(batch, 'safety', '储存与复热安全 ' + n, safety)}</div>
         ${button('移除第 ' + n + ' 批', () => {
           a.batches.splice(i, 1)
@@ -128,6 +139,7 @@ export function planner(root) {
     function entry(row, j) {
       const n = j + 1
       const r = records[row.version - 1]
+      const choices = r.product ? { [r.slot]: slots[r.slot] } : recipeSlots(row.slot)
       return `<article class="receipt"><div class="sand-menu"><b>${n} · ${esc(label(row.version))}</b>
         ${button('移除第 ' + n + ' 餐', () => {
           a.review = 'pending'
@@ -136,7 +148,7 @@ export function planner(root) {
           update()
         })}</div>
         <small>${r.method === 2 ? '复热' : '现做'} · 实吃 ${+r.portions} 份 · 计划份额 ${r.denominator ? +r.numerator + '/' + +r.denominator : '未指定'}</small>
-        <div class="meal-fields">${field(row, 'slot', '餐次 ' + n, slots, refresh)}
+        <div class="meal-fields">${field(row, 'slot', '餐次 ' + n, choices, refresh)}
           ${extra(row.slot) ? field(row, 'wash', '清洗归属 ' + n, { '': '待核实', before: '上一顿正餐', after: '下一顿正餐' }) : ''}
           ${a.batches.length ? field(row, 'batch', '所属批次 ' + n, { '': '单独制作', ...batches }, refresh) : ''}
           ${row.batch ? field(row, 'portions', '本餐消耗批次份数 ' + n) +
@@ -153,7 +165,7 @@ export function planner(root) {
         <div class="meal-fields">${Object.entries(ranges).map(([k, name]) =>
           field(a[k], 0, name + '下界') + field(a[k], 1, name + '上界')).join('')}</div>
         <h3>补录缺项 · 每 100 g 同规格产品营养标签</h3>
-        <p>仅本周同食材共享，按实食克数估算。未标示留空，确认没有才填 0。</p>
+        <p>仅本周同食材共享，单餐已补录的值优先。未标示留空，确认没有才填 0。</p>
         ${ingredients(a, records).map(id => {
           a.labels[id] ??= {}
           return `<div class="meal-fields">${gaps(id).map(([k, name]) =>

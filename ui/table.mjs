@@ -7,8 +7,10 @@ import { foods, devices, methods, foodDetail } from './recipes.mjs'
 import { comparePlans } from '../engine/compare.mjs'
 import {
   goals, slots, amounts, newRecord, checkRecord, personalPlan, prices, units, extras, timeKinds, difficulties, areas,
-  checks, sources, receipt, segment, tasting, storage, thaw, reheat, safety, review
+  checks, sources, receipt, segment, tasting, storage, thaw, reheat, safety, review, gaps, doseUnits, product, productInfo,
+  recipeSlots, labelInfo
 } from './personal.mjs'
+import { units as nutrientUnits } from '../engine/nutrition-reference.mjs'
 import { assessEligibility } from '../engine/eligibility.mjs'
 
 const fmt = n => n == null ? '未知' : +n.toFixed(3)
@@ -41,11 +43,11 @@ const pages = ['单餐', '配方', '小票', '制作', '试吃']
 
 function edit(root, a, page = 0) {
   const fields = []
-  function field(row, key, label, type = 'number') {
+  function field(row, key, label, type = 'number', unit = '') {
     const index = fields.push([row, key]) - 1
-    const value = row[key]
+    const value = row[key] ?? ''
     const props = `data-field="${index}" aria-label="${label}"`
-    return `<label>${label}${typeof type === 'object'
+    return `<label>${label}${unit}${typeof type === 'object'
       ? `<select ${props}>${Object.entries(type).map(([k, text]) =>
         `<option value="${k}" ${k === value ? 'selected' : ''}>${text}</option>`).join('')}</select>`
       : `<input ${props} type="${type}" value="${esc(value)}" ${type === 'number' ? 'inputmode="decimal" step="any"' : ''}>`}</label>`
@@ -54,9 +56,16 @@ function edit(root, a, page = 0) {
   function content() {
     if (page === 0) return `<p>按一人实吃量填。日期、餐次与目标用于本次比较，减脂期暂用 1,950 kcal，维持期可改为 2,150 kcal。</p>
       <div class="meal-fields">${input('name', '食谱名称', 'text')}${input('date', '记录日期', 'date')}
-      ${input('slot', '餐次', slots)}${input('portions', '实吃份数')}${input('goal', '目标阶段', goals)}${input('target', '日目标（kcal）')}
+      ${input('slot', '餐次', Object.keys(a.grams).length ? recipeSlots(a.slot) : slots)}${input('portions', '实吃份数')}${input('goal', '目标阶段', goals)}${input('target', '日目标（kcal）')}
       ${input('numerator', '份额分子')}${input('denominator', '份额分母')}</div>
       <small>计划份额按分子 ÷ 分母。两栏都空时仅为比较暂用 1/3。非完整一餐请选配菜或加餐等，只看贡献与缺口。</small>`
+    if (page === 1 && a.product) return `<h2>${slots[a.slot]} · 按产品标签核算</h2>
+      <p>实吃剂量填本人实际用量。标签基数和实吃剂量使用同一单位，例如每片填 1，每百毫升填 100。</p>
+      <div class="meal-fields">${field(a.product, 'unit', '剂量单位', doseUnits)}
+        ${field(a.product, 'per', '标签基数')}${field(a.product, 'amount', '实吃剂量')}</div>
+      <p>以下填每个标签基数的营养含量。未标示留空，确认没有才填 0。</p>
+      <div class="meal-fields">${gaps().map(([k, name]) =>
+        field(a.product.nutrients, k, '标签 · ' + name, 'number', '（' + nutrientUnits[k] + '）')).join('')}</div>`
     if (page === 1) return `<div class="meal-fields">${input('amount', '用量依据', amounts)}</div>
       <p>录入本次实际吃下的可食生重或成品克数。请核对入盘初值，用量依据未知时不计作实测。营养按食材档案估算。</p>
       <small>修改克数、食材、做法、设备、调味或储存复热条件都会清空草稿中的试吃和复核。请先保存原版。</small>
@@ -64,7 +73,15 @@ function edit(root, a, page = 0) {
       ${a.method === 2 ? input('storage', '储存方式', storage) + input('temperature', '储存温度（℃）') +
         input('hours', '储存时长（小时）') + input('thaw', '解冻方式', thaw) +
         input('reheat', '复热方式', reheat) + input('duration', '复热时长（分钟）') : ''}</div>
-      <small>${a.method === 2 ? '储存与复热条件按本人记录填，复热动手与等待另记入制作时段。' : '现做即食。储存后再吃请选分盒复热。'}</small>`
+      <small>${a.method === 2 ? '储存与复热条件按本人记录填，复热动手与等待另记入制作时段。' : '现做即食。储存后再吃请选分盒复热。'}</small>
+      <details><summary>补录营养标签</summary>
+        <p>按每 100 g 同规格产品的标签补录缺项，按实吃克数估算。未标示留空，确认没有才填 0。</p>
+        ${Object.keys(a.grams).map(id => {
+          a.labels ??= {}
+          a.labels[id] ??= {}
+          return `<div class="meal-fields">${gaps(id).map(([k, name]) =>
+            field(a.labels[id], k, foods[id].name + ' · ' + name, 'number', '（' + nutrientUnits[k] + '）')).join('')}</div>`
+        }).join('')}</details>`
     if (page === 2) return `<p>每份按耗用毛重算钱，扣除可用库存，保留骨皮等损耗。熟重另记，对照同批生熟称重折回配方中的可食生重。液体须先按实际密度换算为质量单价。</p>
       ${Object.entries(a.receipts).map(([id, row]) => {
         const { name, profile } = foods[id]
@@ -72,12 +89,13 @@ function edit(root, a, page = 0) {
           <div class="meal-fields">${field(row, 'kind', name + '价格来源', prices)}${field(row, 'date', name + '价格日期', 'date')}
           ${field(row, 'gross', name + '耗用毛重（g）')}${field(row, 'price', name + '单价')}${field(row, 'unit', name + '单价单位', units)}
           ${profile.state === 'ready' ? '' : field(row, 'cooked', name + '熟重（g）')}</div></article>`
-      }).join('') || '<p>先到配方放入食材。</p>'}
+      }).join('') || (a.product ? '<p>按实吃剂量在下方补充剂或其他费用栏记账。</p>' : '<p>先到配方放入食材。</p>')}
       <h2>其他费用与设备</h2><p>选定账单来源即确认以下未列费用为零。已计入毛重的损耗或餐费内含支出勿重复。</p>
       <div class="meal-fields">${input('bills', '其他费用', sources.bills)}
       ${Object.entries(extras).map(([k, name]) => field(a.extra, k, name + '（元）')).join('')}
       ${input('price', '设备购置价（元）')}${input('lifetime', '预计总次数')}${input('uses', '本次使用次数')}</div>`
     if (page === 3) return `<h2>分段计时</h2>
+      <p>改配方后，原计时与清洗只留作参考。请核对明细并重选来源，来源未知时不采用这些数字。</p>
       <p>每段按分钟记，起点留空顺接，填起点可重叠。专程采购计全程，顺路只计额外时间。确认来源后无时段表示用时为零。</p>
       <div class="meal-fields">${input('clock', '计时来源', sources.clock)}</div>
       ${a.times.map((row, i) => {
@@ -121,19 +139,31 @@ function edit(root, a, page = 0) {
   for (const b of root.querySelectorAll('[data-page]')) b.onclick = () => jump(+b.dataset.page)
   function invalidate() {
     a.safety = a.review = 'pending'
+    a.clock = a.clean = 'unknown'
     a.tastings = []
   }
   for (const f of root.querySelectorAll('[data-field]')) f.oninput = () => {
     const [row, key] = fields[f.dataset.field]
-    if (page === 1 && key !== 'amount' && row[key] !== f.value) invalidate()
+    if (row[key] !== f.value) {
+      if (key === 'slot') {
+        if (a.product || ['drink', 'supplement'].includes(f.value)) invalidate()
+        if (!Object.keys(a.grams).length && ['drink', 'supplement'].includes(f.value)) {
+          a.product = product(f.value)
+        } else delete a.product
+        a.review = 'pending'
+      } else if (row === a.product) invalidate()
+      else if (row !== a && page === 1 || ['amount', 'target', 'goal'].includes(key)) a.review = 'pending'
+      else if (page === 1) invalidate()
+    }
     row[key] = f.value
     save()
   }
-  if (page === 1) bindEditor(root, a, (patch, redraw = true) => {
+  if (page === 1 && !a.product) bindEditor(root, a, (patch, redraw = true) => {
     if (patch.grams || ['device', 'method'].some(k => k in patch && patch[k] !== a[k])) invalidate()
     if (patch.grams && patch.pick != null) a.amount = 'unknown'
     Object.assign(a, patch)
     if (patch.grams) a.receipts = Object.fromEntries(Object.keys(a.grams).map(id => [id, a.receipts[id] ?? receipt()]))
+    if (patch.grams && a.labels) for (const id of Object.keys(a.labels)) if (!(id in a.grams)) delete a.labels[id]
     save()
     if (redraw) draw()
   })
@@ -193,11 +223,13 @@ const label = a => '第 ' + number(a) + ' 版 · ' + esc(a.name)
 function report(a, r, title) {
   const share = a.denominator ? +a.numerator + '/' + +a.denominator : '未知，暂用 1/3'
   return `<h2>${title} · ${label(a)}</h2>
-    <p>${esc(a.date)} · ${slots[a.slot]} · ${methods[a.method]} · ${devices[a.device].name}<br>
+    <p>${esc(a.date)} · ${slots[a.slot]} · ${a.product ? esc(productInfo(a.product)) : methods[a.method] + ' · ' + devices[a.device].name}<br>
     ${goals[a.goal]} · ${+a.target} kcal／日，实吃 ${+a.portions} 份，计划份额 ${share}。</p>
     ${summary(r)}${conversions(a)}${observation(a, r)}${scoreCard(r, '五项与资格')}
     <details><summary>食谱、来源与核算口径</summary>
-      <p>用量 · ${amounts[a.amount]}。营养按 USDA 食材档案估算，未校正烹调损失，扣除膳食纤维估算可利用碳水。档案历史价格不计入本餐。</p>
+      ${a.product ? '<p>本人实吃记录，按产品营养标签估算。</p>' :
+        `<p>用量 · ${amounts[a.amount]}。营养按 USDA 食材档案和补录标签估算，未校正烹调损失，扣除膳食纤维估算可利用碳水。档案历史价格不计入本餐。</p>`}
+      ${labelInfo(a).map(text => `<small>${esc(text)}</small>`).join('')}
       ${Object.entries(a.receipts).map(([id, row]) => `<details><summary>${foods[id].name} · ${a.amount === 'unknown' ? '用量未知' : +a.grams[id] + ' g'}
         ${row.cooked ? ' · 熟重 ' + +row.cooked + ' g' : ''} · ${prices[row.kind]}</summary>${foodDetail(+id)}</details>`).join('')}
       <p>其他费用 · ${sources.bills[a.bills]}。计时 · ${sources.clock[a.clock]}。清洗 · ${sources.clean[a.clean]}。</p>

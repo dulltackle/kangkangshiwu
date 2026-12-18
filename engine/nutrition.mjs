@@ -51,7 +51,8 @@ export function scoreNutrition(plan) {
     const fishMeals = rows ? sum(...rows.map(row => row.totals.fish.map(x => Number(x > 0)))) : amount(null)
     const intake = mapValues(totals, known)
     const anomalies = []
-    if (intake.energy === 0) {
+    const product = !weekly && ['drink', 'supplement'].includes(days[index].meals?.[0]?.slot)
+    if (intake.energy === 0 && !product) {
       const reason = rows.length ? '能量为零，无法计算供能比' : '确认整日未进食，能量异常，无法计算供能比'
       anomalies.push(reason)
       const path = rows.length === 1 ? `days[${index}].meals[0].nutrition.energy` : `days[${index}].meals`
@@ -68,7 +69,7 @@ export function scoreNutrition(plan) {
     if (totals.oil[0] >= 30) anomalies.push('烹调油达到或超过 30 g')
     if (totals.salt[0] >= 5) anomalies.push('食盐达到或超过 5 g，核对总钠')
     if (intake.sodium === 2000) anomalies.push('钠达到每日 2000 mg')
-    if (day.parts.energy[1] < 5) anomalies.push('能量偏离计划目标超过 5%')
+    if (!product && day.parts.energy[1] < 5) anomalies.push('能量偏离计划目标超过 5%')
     return { totals, day, fishMeals, ...identity }
   })
   const daily = records.map(record => record.day)
@@ -256,6 +257,16 @@ function collect(input, trace, pending) {
 function withEvidence(input, path, evidence, errors) {
   if (!evidence) return input
   const result = { ...input }
+  if (Array.isArray(input.items)) result.items = input.items.map((item, i) => {
+    const base = `${path}.items[${i}]`
+    const quantity = evidence[base + '.amount']
+    if (quantity?.unit && quantity.unit !== item.unit) {
+      errors.push({ path: base + '.amount', reason: '实食单位与证据不符' })
+    }
+    const profile = { ...item.profile }
+    profile.nutrients = withEvidence(profile.nutrients ?? {}, base + '.profile.nutrients', evidence, errors)
+    return { ...item, profile, amount: quantity?.kind === 'unknown' ? null : item.amount }
+  })
   for (const [key, value] of Object.entries(input)) {
     const field = path + '.' + key
     const record = evidence[field]

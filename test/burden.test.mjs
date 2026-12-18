@@ -15,6 +15,26 @@ function single(burden, extras = {}) {
 
 const active = minutes => ({kind: 'active', minutes})
 
+test('未知等待后顺接的动手段可能与固定起点重叠', () => {
+  const time = [{kind: 'auto', minutes: null}, active(5), {...active(5), start: 5}]
+  const [low, high] = scoreBurden(single({time})).parts.time
+  assert.equal(low, 0)
+  assert.ok(high >= 13.85 && high <= 14)
+})
+
+test('费用和时段有未知证据时，保留其余已核实的支出与用时下界', () => {
+  const costs = [{kind: 'ingredient', grossG: 100, price: 30}, {kind: 'other', yuan: 5}]
+  const evidence = {
+    'days[0].meals[0].burden.costs[0].price': {kind: 'unknown'},
+    'days[0].meals[0].burden.time[1].minutes': {kind: 'unknown'}
+  }
+  const result = scoreBurden(single({costs, time: [active(4), active(10)]}, {evidence}), 'both')
+  assert.equal(result.metrics.costYuan, null)
+  assert.deepEqual(result.scores.cost, [0, 18])
+  assert.equal(result.metrics.activeMin, null)
+  assert.deepEqual(result.parts.time, [0, 14.06])
+})
+
 test('动手 3 分钟另等自动 40 分钟，折算 7 分钟，用等效 21 分钟查时间分', () => {
   const result = scoreBurden(single({time: [active(3), {kind: 'auto', minutes: 40}]}))
   assert.equal(result.metrics.activeMin, 3)

@@ -51,9 +51,9 @@ export function manageBackup(home) {
     notice.textContent = '正在导入…'
     try {
       await restore(pending)
-    } catch {
+    } catch (error) {
       reset()
-      notice.textContent = '无法保存，未更改本机记录。请检查浏览器存储权限和可用空间。'
+      notice.textContent = error.message
       return
     }
     syncSettings()

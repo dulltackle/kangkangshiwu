@@ -21,6 +21,32 @@ test('第 9 节例一，未试吃的鸡腿蔬菜焖饭只列诊断区间和其�
   assert.ok(result.trace.some(row => row.section === '8' && row.minutes === 12 && row.yuan === 15))
 })
 
+test('例一保留原始数字，明确标为未知的成本和用时只给可行区间', () => {
+  const plan = structuredClone(riceMeal)
+  const prefix = 'days[0].meals[0].burden.'
+  plan.evidence[prefix + 'costs[0].yuan'].kind = 'unknown'
+  plan.evidence[prefix + 'weightedMin'] = { kind: 'unknown' }
+  const result = scoreMeal(plan)
+  assert.equal(result.metrics.costYuan, null)
+  assert.deepEqual(result.scores.cost, [0, 20])
+  assert.equal(result.metrics.weightedMin, null)
+  assert.deepEqual(result.parts.burden.time, [0, 15])
+  assert.match(result.pending.join(' '), /费用待核实/)
+  assert.equal(plan.days[0].meals[0].burden.costs[0].yuan, 5)
+})
+
+test('零能量补充剂仅计营养贡献并查安全上限，不计算供能比或单餐得分', () => {
+  const plan = structuredClone(riceMeal)
+  const meal = plan.days[0].meals[0]
+  meal.slot = 'supplement'
+  meal.nutrition = { energy: 0, calcium: 2100 }
+  const result = scoreMeal(plan)
+  assert.equal(result.contribution.calcium, 2100)
+  assert.equal(result.total, null)
+  assert.equal(result.daily[0].ratios.protein, null)
+  assert.match(result.daily[0].anomalies.join(' '), /钙 2100 mg，超过 UL 2000/)
+})
+
 function verifiedMeal() {
   const plan = structuredClone(riceMeal)
   const meal = plan.days[0].meals[0]

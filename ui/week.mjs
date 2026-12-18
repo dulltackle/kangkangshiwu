@@ -2,7 +2,7 @@ import { esc } from './view.mjs'
 
 const fmt = (n, factor = 1) => n == null ? '未知' : +(n * factor).toFixed(2)
 const intake = (n, factor) => `${fmt(n.energy, factor)} kcal，蛋白质 ${fmt(n.protein, factor)} g，
-  纤维 ${fmt(n.fiber, factor)} g，钠 ${fmt(n.sodium, factor)} mg`
+  纤维 ${fmt(n.fiber, factor)} g，钠 ${fmt(n.sodium, factor)} mg，钙 ${fmt(n.calcium, factor)} mg`
 const workload = (m, factor) => `${fmt(m.costYuan, factor)} 元，主动 ${fmt(m.activeMin, factor)} 分钟，
   折算 ${fmt(m.weightedMin, factor)} 分钟`
 
