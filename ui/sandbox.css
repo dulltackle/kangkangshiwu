@@ -1,0 +1,29 @@
+.stove { position: absolute; left: 27%; top: 47%; translate: -50% 0; border-color: #854727 }
+@media (max-width: 900px), (max-aspect-ratio: 6/5) {
+  .stove { left: 2%; top: 44%; translate: none; padding: 8px }
+  .stove span { display: none }
+}
+.food-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.food-groups button { padding: 5px }
+.shelf { margin: 14px 0; grid-template-columns: repeat(5,minmax(0,1fr)) }
+@media (max-width: 650px) {
+  .shelf { grid-template-columns: repeat(4,minmax(0,1fr)) }
+  .shelf button { font-size: 14px; padding-inline: 2px }
+  .food-groups button { min-width: 0 }
+}
+.recipe-tools { margin-block: 16px }
+.recipe-tools button { padding: 6px; font-size: 15px }
+.recipe-tools .pantry-icon { display: block; margin: auto }
+.live { margin: 18px 0 }
+.sand-menu, .running { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-block: 10px }
+.sand-menu h1, .tally { margin: 0 auto 0 0; flex: 1 }
+.running { position: sticky; top: 0; background: var(--paper); padding: 8px 0; z-index: 3; border-bottom: 2px dashed var(--line) }
+.tally { color: var(--mint) }
+.sandbox :is(button,input,.live) { scroll-margin: 112px 0 90px }
+.presets:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(160px,45%),1fr)); gap: 10px }
+.presets button { font-size: 15px; padding: 9px 2px }
+.presets .meal { display: block; margin: auto; width: min(100px,100%) }
+@media (max-width: 650px) {
+  .sand-menu button, .running button { padding: 5px 9px; font-size: 14px }
+  .tally { font-size: 14px }
+}

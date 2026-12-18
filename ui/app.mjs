@@ -1,6 +1,7 @@
 import { state, save } from './store.mjs'
 import { cat, icon } from './view.mjs'
 import { chapters, levels } from './catalog.mjs'
+import { sandbox } from './sandbox.mjs'
 import { play } from './play.mjs'
 
 const root = document.querySelector('main')
@@ -15,6 +16,7 @@ function kitchen(current) {
     <div class="brand"><h1>康康<span>食屋</span></h1><b>用更少的精力，吃好每一顿</b></div>
     <button class="count" data-go="mine" aria-label="查看星级">${icon('star')} ${stars()}</button>
     <div class="guide">${cat()}<p><b>星星</b>${game ? '一起接着做吧！' : '今天，吃点什么呢？'}</p></div>
+    <button class="stove" data-go="sandbox" aria-label="灶台 · 自由搭配">灶台<span> · 自由搭配</span></button>
     <div class="board">
       <button data-go="map">任务板 <span aria-hidden="true">❯</span></button>
       <strong>第 ${current.chapter.number} 章 · ${current.chapter.title}</strong>
@@ -48,6 +50,7 @@ function go(page) {
   ).join('')
   if (page === 'home') kitchen(current)
   else if (page === 'play') play(root, current, start)
+  else if (page === 'sandbox') sandbox(root)
   else overview(page)
   window.scrollTo(0, 0)
 }
