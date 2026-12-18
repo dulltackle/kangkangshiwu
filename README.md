@@ -24,3 +24,5 @@ NODE_PATH="$(npm root -g)/@playwright/cli/node_modules" SHOTS=/tmp/kitchen-shots
 ```
 
 触控仿真无法验证手机真机表现。自动操作耗时也不能代替玩家阅读、思考和复盘所需时间。玩法和逐关核对依据见[设计文档](docs/game-design.md)。
+
+[首版验收记录](docs/validation.md)列出 40 关的错答、纠正和星级，提供全部浏览器专项检查命令、截图与录音索引及未覆盖范围。
