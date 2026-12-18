@@ -9,7 +9,7 @@ const challenges = [
   [14, '小锅开火'], [18, '满载而归'], [22, '分秒必争'], [26, '星星的搭档'], [40, '满星桂冠']
 ]
 
-function badges(stars) {
+export function badges(stars) {
   const perfect = Object.values(stars).filter(n => n === 3).length
   return [
     { id: 10, decor: 0, name: '初来食屋', goal: '通过第 1 关', earned: !!stars[1] },

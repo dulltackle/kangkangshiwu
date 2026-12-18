@@ -28,10 +28,21 @@
   </dialog>
   <dialog id="archive" aria-labelledby="archive-title">
     <h2 id="archive-title">存档管理</h2>
-    <p>进度和记录自动保存在本浏览器。换设备或清理浏览器前，请先导出备份。</p>
-    <p>文件含个人饮食记录，请妥善保管。</p>
-    <button id="download" class="primary">导出 JSON</button>
-    <form method="dialog"><button>返回</button></form>
+    <div id="transfer">
+      <p>进度和记录自动保存在本浏览器。换设备或清理浏览器前，请先导出备份。</p>
+      <p>文件含个人饮食记录，请妥善保管。</p>
+      <button id="download" class="primary">导出 JSON</button>
+      <button id="upload">导入 JSON</button>
+      <form method="dialog"><button>返回</button></form>
+    </div>
+    <div id="overwrite" hidden>
+      <p id="summary"></p>
+      <p>导入将覆盖本机全部进度、设置和个人记录，无法撤销。建议先取消并导出本机备份。</p>
+      <button id="cancel">取消</button>
+      <button id="confirm" class="primary">确认覆盖</button>
+    </div>
+    <p role="status" id="notice"></p>
+    <form method="dialog" id="done" hidden><button class="primary">回厨房</button></form>
   </dialog>
   <main></main>
   <nav aria-label="快捷导航"></nav>

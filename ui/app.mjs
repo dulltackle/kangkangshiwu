@@ -79,7 +79,7 @@ function overview(page) {
         </button>`
       }).join('')}</div>`).join('')}
   </section>`
-  if (page === 'mine') root.querySelector('#backup').onclick = manageBackup
+  if (page === 'mine') root.querySelector('#backup').onclick = () => manageBackup(() => go('home'))
 }
 
 function study(page) {

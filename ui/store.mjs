@@ -17,12 +17,24 @@ async function load() {
   })
 }
 
-export const state = await load().catch(warning) || { current: 1, stars: {}, games: {} }
+export let state = await load().catch(warning) || { current: 1, stars: {}, games: {} }
+
+function write(data) {
+  const transaction = db.transaction('kitchen', 'readwrite')
+  transaction.objectStore('kitchen').put(data, 'local')
+  transaction.commit()
+  return transaction
+}
 
 export function save() {
-  if (!db) return
-  const transaction = db.transaction('kitchen', 'readwrite')
-  transaction.objectStore('kitchen').put(state, 'local')
-  transaction.onabort = warning
-  transaction.commit()
+  if (db) write(state).onabort = warning
+}
+
+export async function restore(data) {
+  await new Promise((resolve, reject) => {
+    const transaction = write(data)
+    transaction.oncomplete = resolve
+    transaction.onabort = reject
+  })
+  state = data
 }

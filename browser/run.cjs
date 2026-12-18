@@ -29,6 +29,7 @@ async function play(browser, touch, chapters) {
         await require('./events.cjs')({ page, click, see, shot, touch }, file === '10.cjs')
       }
       await require('./cabinet.cjs')({ page, click, see, shot }, parseInt(file), index + 1)
+      if (file === '10.cjs') await require('./backup.cjs').transferVictory(browser, { page, click, touch })
       if (errors.length) throw errors[0]
       console.log(mode, file, '通过')
     }
