@@ -34,6 +34,7 @@ function review(level, a, next, practice, rewards) {
     <div class="checks">${checks.map(({ label, value, ok, why }) =>
       `<p class="${ok ? 'yes' : 'no'}"><b>${ok ? '✓ 达成' : '待改'} · ${esc(label)}　${esc(value ?? '未选')}</b><br>${esc(why)}</p>`
     ).join('')}</div>
+    <p class="study-links"><button data-go="rules">回查图鉴</button> <button data-go="lab">实验室复算</button></p>
     ${level.review?.(a) ?? ''}
     ${(level.results?.(a) ?? []).map(({ title, result }) => scoreCard(result, title)).join('')}
     <div class="actions">
