@@ -86,5 +86,20 @@ export function chime(...notes) {
 
 document.addEventListener('click', event => {
   listen()
-  if (event.target.closest('button,summary')) chime(event.target.closest('summary') ? 74 : 69)
+  if (event.target.closest('summary')) chime(74)
+  else if (event.target.closest('button:not(#submit,.rice-plate)')) chime(69)
 }, true)
+
+export function serve(icon) {
+  chime(76, 84)
+  if (!settings().reduced) icon.classList.add('served')
+}
+
+export function cooking(kind) {
+  const effect = {
+    steam: ['蒸汽', '<path d="M7 26C16 17 0 15 8 6M17 25C25 16 9 13 17 3M25 26C33 18 18 14 26 8" fill="none" stroke="#36827c" stroke-width="3"/>'],
+    bubble: ['气泡', '<g fill="#94e3fb" stroke="#276f91" stroke-width="2"><circle cx="9" cy="20" r="6"/><circle cx="22" cy="9" r="5"/><circle cx="23" cy="24" r="3"/></g>'],
+    flame: ['火焰', '<path fill="#ff7945" stroke="#9d3719" stroke-width="2" d="M17 30Q1 30 6 12L11 17Q18 11 14 2Q30 11 27 21Q25 29 17 30Z"/><path fill="#ffdf63" d="M15 28Q9 26 18 15Q26 27 15 28Z"/>']
+  }[kind]
+  return `<svg class="cooking ${kind}" role="img" aria-label="${effect[0]}" viewBox="0 0 32 32" stroke-linecap="round">${effect[1]}</svg>`
+}

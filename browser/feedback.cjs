@@ -60,13 +60,18 @@ async function check(browser, touch) {
   }
   await page.goto(process.env.BASE_URL || 'http://127.0.0.1:8765/')
   const size = page.viewportSize()
-  if (touch) await page.setViewportSize({ width: 320, height: 568 })
+  if (touch) {
+    for (const [width, height] of [[320, 568], [568, 320]]) {
+      await page.setViewportSize({ width, height })
+      await expect(button('开始第一关')).toBeVisible()
+      await shot('kitchen-' + width)
+      const start = await button('开始第一关').boundingBox()
+      const nav = await page.getByRole('navigation').boundingBox()
+      expect(start.y + start.height).toBeLessThan(nav.y)
+    }
+    await page.setViewportSize(size)
+  }
   await expect(button('开始第一关')).toBeVisible()
-  await shot('small')
-  const start = await button('开始第一关').boundingBox()
-  const nav = await page.getByRole('navigation').boundingBox()
-  expect(start.y + start.height).toBeLessThan(nav.y)
-  await page.setViewportSize(size)
   await shot('home')
   const click = name => touch ? button(name).tap() : button(name).click()
   const listenFor = await listen(page, mode)
@@ -117,6 +122,29 @@ async function check(browser, touch) {
     await click('厨房')
   }
   const cat = pose => page.getByRole('img', { name: '星星' + pose })
+  async function cook(quiet) {
+    await click('灶台 · 自由搭配')
+    const name = quiet ? 'quiet-' : ''
+    const clip = await listenFor(name + 'serve', async () => {
+      await click('米面豆')
+      await click('大米')
+      await click('放入餐盘')
+      await expect(cat('举爪')).toBeVisible()
+      await expect(page.getByRole('spinbutton', { name: '大米克数' })).toBeVisible()
+      await shot(name + 'plate')
+      await page.waitForTimeout(700)
+    })
+    expect(clip.peak > 0.002).toBe(!quiet)
+    for (const [device, effect, label] of [['电饭煲', '蒸汽', 'steam'], ['燃气灶', '火焰', 'flame'], ['电热水壶', '气泡', 'bubble']]) {
+      await click(device)
+      const symbol = page.getByRole('img', { name: effect, exact: true })
+      await expect(symbol).toBeVisible()
+      await symbol.evaluate(el => el.scrollIntoView({ block: 'center' }))
+      await shot(name + 'cook-' + label)
+    }
+    await click('厨房')
+  }
+  await cook(false)
   await round(false)
   await listenFor('idle', async () => {
     await click('厨房')
@@ -148,7 +176,10 @@ async function check(browser, touch) {
     })
     expect(clip.peak > 0.002).toBe(!!(mask & 3))
     expect(clip.tail > 0.002).toBe(!!(mask & 1))
-    if (mask === 4) await round(true)
+    if (mask === 4) {
+      await cook(true)
+      await round(true)
+    }
   }
   expect(errors).toEqual([])
   await context.close()
