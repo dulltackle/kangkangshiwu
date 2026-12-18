@@ -1,0 +1,70 @@
+import { state, save } from './store.mjs'
+import { cat, icon } from './view.mjs'
+import { chapters, levels } from './catalog.mjs'
+import { play } from './play.mjs'
+
+const root = document.querySelector('main')
+const nav = document.querySelector('nav')
+const tabs = { home: '厨房', map: '关卡', mine: '我的' }
+const stars = () => Object.values(state.stars).reduce((a, b) => a + b, 0)
+
+function kitchen(current) {
+  const game = state.games[current.number]
+  const step = { predict: '预测', work: '操作', review: '复盘' }[game?.step]
+  root.innerHTML = `<section class="kitchen">
+    <div class="brand"><h1>康康<span>食屋</span></h1><b>用更少的精力，吃好每一顿</b></div>
+    <button class="count" data-go="mine" aria-label="查看星级">${icon('star')} ${stars()}</button>
+    <div class="guide">${cat()}<p><b>星星</b>${game ? '一起接着做吧！' : '今天，吃点什么呢？'}</p></div>
+    <div class="board">
+      <button data-go="map">任务板 <span aria-hidden="true">❯</span></button>
+      <strong>第 ${current.chapter.number} 章 · ${current.chapter.title}</strong>
+      <span>第 ${current.number} 关${step ? ' · ' + step : ' · ' + current.title}</span>
+      <button class="primary" data-start="${current.number}">${game ? '继续冒险' : '开始第一关'} <span aria-hidden="true">▶</span></button>
+    </div>
+  </section>`
+}
+
+function overview(page) {
+  root.innerHTML = `<section class="sheet">
+    <h1>${page === 'mine' ? '我的星级' : '任务板'} <span class="badge">${icon('star')} ${stars()} / ${levels.length * 3}</span></h1>
+    ${chapters.map(chapter => `<h2>第 ${chapter.number} 章 · ${chapter.title}</h2>
+      <div class="grid">${levels.filter(l => l.chapter === chapter).map(level => {
+        const n = level.number
+        const previous = levels[levels.indexOf(level) - 1]
+        const locked = previous && !state.stars[previous.number]
+        return `<button class="tile" data-start="${n}" ${locked ? 'disabled' : ''}>
+          第 ${n} 关 · ${level.title}
+          <small>${locked ? '先通过第 ' + previous.number + ' 关' :
+            state.stars[n] ? '最高 ' + state.stars[n] + ' 星 · 重玩' : state.games[n] ? '继续冒险' : '开始挑战'}</small>
+        </button>`
+      }).join('')}</div>`).join('')}
+  </section>`
+}
+
+function go(page) {
+  const current = levels.find(level => level.number === state.current)
+  nav.innerHTML = Object.entries(tabs).map(([key, name]) =>
+    `<button data-go="${key}" aria-current="${key === (page === 'play' ? 'map' : page)}">${icon(key)}${name}</button>`
+  ).join('')
+  if (page === 'home') kitchen(current)
+  else if (page === 'play') play(root, current, start)
+  else overview(page)
+  window.scrollTo(0, 0)
+}
+
+function start(n, reset = false) {
+  state.current = n
+  if (reset) delete state.games[n]
+  save()
+  go('play')
+}
+
+document.addEventListener('click', e => {
+  const button = e.target.closest('button')
+  if (!button) return
+  const { go: page, start: number } = button.dataset
+  if (page) go(page)
+  if (number) start(+number, !button.classList.contains('primary') && !!state.stars[number])
+})
+
+go('home')
