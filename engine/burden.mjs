@@ -188,7 +188,7 @@ function records(plan, ctx) {
       }
       all.push(...entries)
       const main = !['snack', 'drink', 'supplement'].includes(meal.slot)
-      rows.push({meal, main, path, entries, wash: [...entries]})
+      rows.push({day: i, meal, main, path, entries, wash: [...entries]})
     }
   }
   for (const [i, row] of rows.entries()) {
@@ -230,7 +230,18 @@ function records(plan, ctx) {
   for (const [key, max] of Object.entries(limits)) {
     parts[key] = missing || !meals.length ? [0, max] : add(...meals.map(m => m[key])).map(sum => sum / meals.length)
   }
-  return {metrics, parts}
+  const daily = Array.from({length: days}, (_, i) => {
+    if (!plan.days?.[i]?.meals) return null
+    const dayRows = rows.filter(row => row.day === i)
+    const entries = dayRows.flatMap(row => row.entries)
+    const mains = dayRows.filter(row => row.main)
+    return {
+      costYuan: total(entries, 'costYuan'), activeMin: total(entries, 'activeMin'),
+      weightedMin: total(entries, 'weightedMin'),
+      washCount: mains.some(row => row.uncertain) ? null : total(mains.flatMap(row => row.wash), 'washCount')
+    }
+  })
+  return {metrics, parts, daily}
 }
 
 export function scoreBurden(plan, scenario = 'base') {
@@ -242,7 +253,7 @@ export function scoreBurden(plan, scenario = 'base') {
     slow: scenario === 'slow' || scenario === 'both' ? 1.2 : 1
   }
   const row = plan.summary?.burden
-  const {metrics, parts} = row ? summary(row, factors) : records(plan, {trace, pending, errors, factors, id: plan.id})
+  const {metrics, parts, daily = []} = row ? summary(row, factors) : records(plan, {trace, pending, errors, factors, id: plan.id})
   if (errors.length) return {ok: false, errors}
   const share = plan.scope === 'week' ? 1 : plan.share
   if (plan.scope === 'week') metrics.monthlyYuan = metrics.costYuan == null ? null : metrics.costYuan * 30
@@ -272,5 +283,5 @@ export function scoreBurden(plan, scenario = 'base') {
   }, {
     section: '6', formula: '每餐数量分为 max(0, 5－max(0, 件数－2))，难度与区域分分别从 4、3 起扣到 0，再按正餐平均'
   })
-  return {ok: true, metrics, parts, trace, scores, pending}
+  return {ok: true, metrics, parts, daily, trace, scores, pending}
 }
