@@ -4,7 +4,7 @@ import { scoreCard } from './score.mjs'
 import { scoreMeal } from '../engine/meal.mjs'
 import { cat, meal } from './view.mjs'
 
-const finished = () => Array.from({ length: 40 }, (_, i) => state.stars[i + 1]).every(Boolean)
+export const finished = () => Array.from({ length: 40 }, (_, i) => state.stars[i + 1]).every(Boolean)
 
 export function eventEntry() {
   return state.stars[24] ? `<button class="event-entry" data-go="events">${finished() ? '持续随机挑战' : '进阶事件练习'}</button>` : ''

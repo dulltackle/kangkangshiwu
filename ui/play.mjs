@@ -31,6 +31,9 @@ function review(level, a, next, practice, rewards) {
       <b>${stars ? '过关啦！' : '再想一想'}这次获得 ${stars} 星 <span class="lit-stars">${'<i>★</i>'.repeat(stars)}${'☆'.repeat(3 - stars)}</span></b>
       你的预测 · ${esc(a.prediction)}<br>实际 · ${esc(level.actual)}
     </p></div>
+    ${level.number === 40 ? (stars
+      ? '<p><b>主线通关 · 40 关全部完成！</b> 可以从任务板重玩任意关卡，或进入持续随机挑战。</p>'
+      : '<p>本次评审未通过，请检查下方标有「待改」的决定。</p>') : ''}
     ${rewards}
     <div class="checks">${checks.map(({ label, value, ok, why }) =>
       `<p class="${ok ? 'yes' : 'no'}"><b>${ok ? '✓ 达成' : '待改'} · ${esc(label)}　${esc(value ?? '未选')}</b><br>${esc(why)}</p>`
