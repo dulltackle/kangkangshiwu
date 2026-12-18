@@ -67,7 +67,7 @@ export function scoreCard(result, title) {
     <b>${status} · ${result.grade ? result.grade + ' 级' : '无正式等级'}${result.needsImprovement ? ' · 需改良' : ''}
     ${result.rankable ? '' : ' · 不入排名'} · ${result.evidenceLevel === 'measured' ? '实测' : '预估'}</b>
     ${result.contributionOnly ? '<p>仅列贡献与缺口，先补齐整餐。</p>' :
-      `<h3>总分 ${result.displayTotal}</h3>${Object.keys(result.scores).map((key, index) => {
+      `<h3>总分 <span class="rolling">${result.displayTotal}</span></h3>${Object.keys(result.scores).map((key, index) => {
         const [name, max, color] = dimensions[index]
         const [low, high] = result.scores[key]
         return `<div class="bar"><b>${name}</b>

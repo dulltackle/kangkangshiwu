@@ -1,3 +1,4 @@
+import { cooking, serve } from './feedback.mjs'
 import { esc, cat } from './view.mjs'
 import { ingredient, equipment, bindIngredient } from './pantry.mjs'
 import { foods, foodDetail, devices, methods } from './recipes.mjs'
@@ -14,6 +15,7 @@ const groups = {
 export function editor(a) {
   const items = foods.filter(f => Object.hasOwn(a.grams, f.id))
   const pick = foods[a.pick]
+  const heat = ['steam', 'steam', 'steam', 'flame', 'bubble', null, 'bubble'][a.device]
   return `<div class="rice-work"><div>
     <div class="choices food-groups">${Object.keys(groups).map((name, i) =>
     `<button aria-label="${name}" data-group="${i}" aria-pressed="${a.group === i}">${name}</button>`).join('')}</div>
@@ -28,7 +30,7 @@ export function editor(a) {
         <button data-remove="${id}" aria-label="移除${name}">移除</button></div>`).join('')}
     </div></div>
     <div class="choices recipe-tools">${devices.map(({ name }, i) =>
-      `<button aria-label="${name}" data-device="${i}" aria-pressed="${a.device === i}">${equipment(i)}${name}</button>`).join('')}</div>
+      `<button aria-label="${name}" data-device="${i}" aria-pressed="${a.device === i}">${equipment(i)}${heat && a.device === i ? cooking(heat) : ''}${name}</button>`).join('')}</div>
     <p>${devices[a.device].name} · ${devices[a.device].detail}。</p>
     <div class="choices">${methods.map((name, i) =>
       `<button aria-label="${name}" data-method="${i}" aria-pressed="${a.method === i}">${name}</button>`).join('')}</div>
@@ -44,6 +46,7 @@ export function bindEditor(root, a, change) {
   function put(id) {
     const amount = grams[id] == null ? foods[id].per : +grams[id] + foods[id].per
     change({ pick: id, grams: { ...grams, [id]: amount } })
+    serve(root.querySelector(`[data-grams="${id}"]`).parentElement.querySelector('.pantry-icon'))
   }
   plate.onclick = () => put(a.pick)
   for (const b of root.querySelectorAll('[data-food]')) {
