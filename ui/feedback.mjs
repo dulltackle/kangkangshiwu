@@ -1,7 +1,7 @@
 import { state, save } from './store.mjs'
 
 const preferences = document.getElementById('preferences')
-const settings = () => state.settings ?? { music: true, effects: true, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches }
+export const settings = () => state.settings ?? { music: true, effects: true, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches }
 
 export function syncSettings() {
   const options = settings()

@@ -1,5 +1,6 @@
 import { state, save } from './store.mjs'
 import { syncSettings } from './feedback.mjs'
+import { manageBackup } from './backup.mjs'
 import { cat, icon } from './view.mjs'
 import { chapters, levels } from './catalog.mjs'
 import { sandbox } from './sandbox.mjs'
@@ -64,7 +65,7 @@ function kitchen(current) {
 function overview(page) {
   root.innerHTML = `<section class="sheet">
     <h1>${page === 'mine' ? '我的星级' : '任务板'} <span class="badge">${icon('star')} ${stars()} / ${levels.length * 3}</span></h1>
-    ${page === 'mine' ? '<button class="settings">视听设置</button>' + learning() : ''}
+    ${page === 'mine' ? '<button class="settings">视听设置</button> <button id="backup">存档管理</button>' + learning() : ''}
     ${page === 'map' ? eventEntry() : ''}
     ${chapters.map(chapter => `<h2>第 ${chapter.number} 章 · ${chapter.title}</h2>
       <div class="grid">${levels.filter(l => l.chapter === chapter).map(level => {
@@ -78,6 +79,7 @@ function overview(page) {
         </button>`
       }).join('')}</div>`).join('')}
   </section>`
+  if (page === 'mine') root.querySelector('#backup').onclick = manageBackup
 }
 
 function study(page) {

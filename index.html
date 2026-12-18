@@ -26,6 +26,13 @@
     <label>减少动态效果<input type="checkbox" name="reduced"></label>
     <form method="dialog"><button class="primary">完成</button></form>
   </dialog>
+  <dialog id="archive" aria-labelledby="archive-title">
+    <h2 id="archive-title">存档管理</h2>
+    <p>进度和记录自动保存在本浏览器。换设备或清理浏览器前，请先导出备份。</p>
+    <p>文件含个人饮食记录，请妥善保管。</p>
+    <button id="download" class="primary">导出 JSON</button>
+    <form method="dialog"><button>返回</button></form>
+  </dialog>
   <main></main>
   <nav aria-label="快捷导航"></nav>
   <div id="warning" role="alert"></div>
