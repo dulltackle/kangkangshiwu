@@ -25,6 +25,7 @@ async function play(browser, touch, chapters) {
     for (const [index, file] of chapters.entries()) {
       if (index) await click('下一关')
       await require('./' + file)({ page, click, see, choose, shot, touch })
+      await require('./cabinet.cjs')({ page, click, see, shot }, parseInt(file), index + 1)
       if (errors.length) throw errors[0]
       console.log(mode, file, '通过')
     }
