@@ -1,4 +1,5 @@
 import { state, save } from './store.mjs'
+import { syncSettings } from './feedback.mjs'
 import { cat, icon } from './view.mjs'
 import { chapters, levels } from './catalog.mjs'
 import { play } from './play.mjs'
@@ -10,28 +11,49 @@ const nav = document.querySelector('nav')
 const tabs = { home: '厨房', map: '关卡', mine: '我的' }
 const stars = () => Object.values(state.stars).reduce((a, b) => a + b, 0)
 
+let nap
+function wake() {
+  const guide = root.querySelector('.guide')
+  if (!guide) return
+  if (guide.classList.contains('sleeping')) {
+    guide.classList.remove('sleeping')
+    guide.querySelector('.cat').outerHTML = cat()
+  }
+  clearTimeout(nap)
+  nap = setTimeout(() => {
+    guide.classList.add('sleeping')
+    guide.querySelector('.cat').outerHTML = cat(6)
+  }, 9000)
+}
+document.addEventListener('pointermove', wake)
+document.addEventListener('pointerdown', wake)
+document.addEventListener('keydown', wake)
+
 function kitchen(current) {
   const game = state.games[current.number]
   const step = { predict: '预测', work: '操作', review: '复盘' }[game?.step]
   root.innerHTML = `<section class="kitchen">
     <div class="brand"><h1>康康<span>食屋</span></h1><b>用更少的精力，吃好每一顿</b></div>
     <button class="count" data-go="mine" aria-label="查看星级">${icon('star')} ${stars()}</button>
-    <button class="cabinet-door" data-go="cabinet">展示柜</button>
-    ${kitchenDecor()}
-    <div class="guide">${cat()}<p><b>星星</b>${game ? '一起接着做吧！' : '今天，吃点什么呢？'}</p></div>
+    <button class="settings" aria-label="视听设置">${icon('settings')}</button>
+    <div class="guide">${kitchenDecor()}${cat()}<p><b>星星</b>${game ? '一起接着做吧！' : '今天，吃点什么呢？'}</p></div>
     <div class="board">
       <button data-go="map">任务板 <span aria-hidden="true">❯</span></button>
       <strong>第 ${current.chapter.number} 章 · ${current.chapter.title}</strong>
       <span>第 ${current.number} 关${step ? ' · ' + step : ' · ' + current.title}</span>
       <button class="primary" data-start="${current.number}">${game ? '继续冒险' : '开始第一关'} <span aria-hidden="true">▶</span></button>
     </div>
+    <div class="stations">
+      <button class="cabinet-door" data-go="cabinet">展示柜</button>
+    </div>
   </section>`
+  wake()
 }
 
 function overview(page) {
   root.innerHTML = `<section class="sheet">
     <h1>${page === 'mine' ? '我的星级' : '任务板'} <span class="badge">${icon('star')} ${stars()} / ${levels.length * 3}</span></h1>
-    ${page === 'mine' ? learning() : ''}
+    ${page === 'mine' ? '<button class="settings">视听设置</button>' + learning() : ''}
     ${chapters.map(chapter => `<h2>第 ${chapter.number} 章 · ${chapter.title}</h2>
       <div class="grid">${levels.filter(l => l.chapter === chapter).map(level => {
         const n = level.number
@@ -47,6 +69,7 @@ function overview(page) {
 }
 
 function go(page, exercise) {
+  clearTimeout(nap)
   const current = levels.find(level => level.number === state.current)
   nav.innerHTML = Object.entries(tabs).map(([key, name]) =>
     `<button data-go="${key}" aria-current="${key === (page === 'play' ? 'map' : page)}">${icon(key)}${name}</button>`
@@ -83,4 +106,5 @@ document.addEventListener('click', e => {
   if (number) start(+number, !button.classList.contains('primary') && !!state.stars[number])
 })
 
+syncSettings()
 go('home')

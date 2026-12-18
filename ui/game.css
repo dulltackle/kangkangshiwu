@@ -55,7 +55,7 @@ nav button[aria-current=true] { background: #c5e5ba; border-color: #82b985; colo
 .cat { width: 116px; aspect-ratio: 1; background-image: url(../assets/star.webp); background-size: 400% 200% }
 .meal { width: 112px; aspect-ratio: 5/4; background-image: url(../assets/meals.webp); background-size: 512% 426.666667% }
 .kitchen {
-  position: relative; height: 100svh; min-height: 610px;
+  position: relative; height: 100svh; min-height: 560px;
   max-width: max(1120px, 200svh); margin: auto; overflow: hidden;
   background: url(../assets/kitchen.webp) center/100% 100% no-repeat;
 }
@@ -78,18 +78,23 @@ nav button[aria-current=true] { background: #c5e5ba; border-color: #82b985; colo
 .count, .badge { display: inline-flex; gap: 8px; align-items: center; font-size: 20px }
 .count { position: absolute; right: 3%; top: 4%; border-color: #854727; border-radius: 33px; padding: 6px 20px }
 .guide { position: absolute; left: 47%; bottom: 10%; transform: translateX(-50%); width: min(23%,40svh) }
-.guide .cat { width: 100%; filter: drop-shadow(0 7px 4px #6d311f55) }
+.guide::before {
+  content: ""; position: absolute; left: 12%; width: 72%; bottom: 6%; height: 12%;
+  background: radial-gradient(ellipse, #793f25a6, #753e2573 50%, transparent 72%);
+}
+.guide .cat { display: block; width: 100%; filter: drop-shadow(0 7px 4px #6d311f55) }
 .guide p, .dialog p {
   background: #fffdf2; border-radius: 24px; border: 3px solid #92603e;
   padding: 16px 26px; box-shadow: 0 4px #9e613a66; font-weight: bold;
 }
 .guide p {
-  position: absolute; right: 96%; top: 14%; width: max-content;
+  position: absolute; left: 50%; bottom: 96%; transform: translateX(-50%); width: max-content;
+  padding: 7px 16px; margin: 0;
   font-size: clamp(16px,1.4vw,24px);
 }
 .guide p::after {
-  content: ""; position: absolute; right: -12px; top: 35%; width: 17px; height: 17px;
-  border: solid #92603e; border-width: 3px 3px 0 0; transform: rotate(45deg); background: inherit;
+  content: ""; position: absolute; left: 45%; bottom: -12px; width: 17px; height: 17px;
+  border: solid #92603e; border-width: 3px 3px 0 0; transform: rotate(135deg); background: inherit;
 }
 .guide b, .dialog b { display: block; color: var(--mint); font-size: .9em }
 .board {
@@ -147,13 +152,40 @@ legend { padding: 0; font-size: 1.05rem; font-weight: bold; margin-bottom: 8px }
 details { border: 1px solid var(--line); border-radius: 14px; margin: 14px 0; padding: 0 14px; background: #fffcf4 }
 summary { padding: 11px 0; color: var(--mint) }
 details[open] { padding-bottom: 14px }
+.stations button {
+  position: absolute; border-radius: 24px; color: white; background: var(--mint); border-color: var(--paper);
+}
+.cabinet-door { right: 5%; top: 31% }
+.fridge-door { left: 7%; top: 39% }
+.stove-door { left: 23%; top: 52% }
+.book-door { left: 13%; top: 82% }
+.table-door { right: 12%; top: 80% }
+.lab-door { right: 28%; top: 54% }
 @media (max-width: 900px), (max-aspect-ratio: 6/5) {
-  .kitchen { background-size: auto 100%; background-position: 43% center }
-  .brand { top: 4%; left: 5% }
-  .guide { width: min(55%,29svh); left: 30%; bottom: 25% }
-  .guide p { right: auto; left: 91%; top: -5%; padding: 10px 16px }
-  .guide p::after { left: -12px; transform: rotate(-135deg) }
-  .board { left: 64%; top: auto; bottom: 15% }
+  .kitchen {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    background-size: auto 100%; background-position: 43% center;
+    padding-bottom: calc(var(--nav) + 10px); min-height: max(100svh, 560px); height: auto;
+  }
+  .brand { top: 3%; left: 5% }
+  .guide, .board { position: relative; inset: auto; transform: none; width: min(90%, 480px) }
+  .guide {
+    display: flex; align-items: end; justify-content: space-between;
+    margin: auto 0 28px; border-bottom: 10px solid #f3b568;
+    border-radius: 10px; box-shadow: 0 4px #8b502b;
+  }
+  .guide::before { left: 0; bottom: -5px; width: 44%; height: 11px }
+  .guide .cat { width: min(44%,24svh); margin-bottom: -3.5% }
+  .guide .table-decor { position: static; order: 1; width: min(22%,14svh); margin-bottom: -1% }
+  .guide p { left: 43%; top: 0; bottom: auto; transform: none; padding: 8px 14px }
+  .guide p::after { left: -10px; bottom: 18px; transform: rotate(-135deg) }
+  .board { gap: 4px; padding-bottom: 10px; border-radius: 16px }
+  .stations {
+    width: min(90%, 480px); display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px 6px;
+    margin-top: 15px;
+  }
+  .stations button { position: static; padding: 6px }
+  .stations button:only-child { grid-column: 2 }
 }
 @media (max-width: 650px) {
   main { padding: 8px 6px calc(var(--nav) + 12px) }
@@ -172,18 +204,20 @@ details[open] { padding-bottom: 14px }
   .brand { font-size: min(13vw,62px) }
   .brand b { font-size: 13px; letter-spacing: .02em }
   .count { padding: 6px 12px }
-  .guide { left: 42%; bottom: 39%; width: min(55%,26svh) }
-  .guide p { left: 46%; top: -41% }
-  .guide p::after { left: 20%; top: auto; bottom: -12px; transform: rotate(135deg) }
-  .board { left: 50%; width: 80%; bottom: max(13%,94px); gap: 4px }
-  .guide p { left: 34%; }
   .actions button { padding-inline: 10px }
 }
-@media (max-height: 690px) and (max-width: 650px) {
-  .brand { font-size: 42px }
-  .guide { bottom: 44%; width: 22svh }
-  .guide p { padding: 7px 12px; top: -50% }
-  .board { bottom: 88px; font-size: 14px }
+@media (max-height: 735px) and (max-width: 900px), (max-height: 735px) and (max-aspect-ratio: 6/5) {
+  .brand { font-size: 38px; top: 10px }
+  .brand b { font-size: 11px; margin: 4px auto; padding: 2px 6px; letter-spacing: 0 }
+  .guide { margin: 94px 0 23px }
+  .guide .cat { width: min(38%,20svh); margin-bottom: -2svh }
+  .guide .table-decor { width: min(18%,10svh) }
+  .guide p { left: 40%; font-size: 13px; padding: 4px 9px; border-width: 2px }
+  .guide p::after { width: 10px; height: 10px; left: -7px; border-width: 2px 2px 0 0 }
+  .board { font-size: 14px; gap: 2px }
+  .board button:first-child { min-height: 40px }
+  .stations { margin-top: 10px }
+  .stations button { min-height: 42px }
 }
 .checks { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(320px,100%),1fr)); gap: 12px }
 .checks p { border-radius: 14px; margin: 0; padding: 10px 14px }
@@ -200,3 +234,60 @@ details[open] { padding-bottom: 14px }
 .choices:has(.meal) { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(165px,45%),1fr)) }
 .choices .meal { display: block; margin: 0 auto 6px; max-width: 100% }
 .choices small { margin-top: 6px; font-weight: 500 }
+
+.kitchen .settings {
+  position: absolute; top: 4%; right: calc(3% + 134px); border-color: #854727; border-radius: 50%;
+  display: grid; place-items: center; padding: 5px; width: 46px;
+}
+.settings svg { width: 28px }
+@media (max-width: 650px) {
+  .kitchen .settings { right: 3%; top: calc(4% + 54px) }
+}
+#preferences {
+  border: 3px solid #854727; color: var(--ink); border-radius: 26px;
+  background: var(--paper); width: min(95vw, 340px); padding: 18px 25px; text-align: center;
+}
+#preferences h2 { margin: 0 0 12px }
+#preferences::backdrop { background: #40220fb0 }
+#preferences label {
+  display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+  border-top: 2px dashed var(--line); padding-block: 10px; font-weight: bold;
+}
+#preferences input {
+  appearance: none; margin: 0; cursor: pointer;
+  width: 56px; height: 32px; border-radius: 24px; background: #987d69; padding: 4px;
+}
+#preferences input::before {
+  content: ""; display: block; background: #fffdf2; border-radius: 50%; width: 24px; height: 24px;
+}
+#preferences input:checked { background: var(--mint) }
+#preferences input:checked::before { margin-left: auto }
+#preferences button { margin-top: 10px }
+
+.guide.sleeping p { display: none }
+.guide .cat { transform-origin: 50% 90%; animation: breathe 3s ease-in-out infinite }
+@keyframes breathe { 50% { transform: scale(1.012,.978) } }
+.reduced *, .reduced *::before, .reduced *::after { animation: none !important; transition: none !important }
+
+.pose-1, .pose-3, .pose-4 { transform-origin: 50% 95%; animation: tilt .62s ease-out }
+.pose-2, .pose-5 { animation: hop .6s ease-out }
+@keyframes tilt { 30% { transform: rotate(-8deg) } 70% { transform: rotate(4deg) } }
+@keyframes hop { 35% { transform: translateY(-12%) rotate(6deg) } 70% { transform: translateY(2%) } }
+.lit-stars { white-space: nowrap; font-size: 1.23em; color: #ad5711 }
+.lit-stars i {
+  display: inline-block; font-style: normal; color: #ffd04a; -webkit-text-stroke: 1px #ad5711;
+  animation: sparkle .48s backwards;
+}
+.lit-stars i:nth-child(2) { animation-delay: .19s }
+.lit-stars i:nth-child(3) { animation-delay: .38s }
+@keyframes sparkle {
+  from { transform: scale(.4) rotate(-65deg); opacity: .2 }
+  60% { transform: scale(1.5) rotate(12deg); filter: drop-shadow(0 0 5px #f9b125) }
+}
+.rolling { font-variant-numeric: tabular-nums; animation: roll .65s ease-out }
+@keyframes roll {
+  from { transform: translateY(50%) rotateX(-90deg); opacity: .25 }
+  75% { transform: translateY(-8%) rotateX(15deg) }
+}
+.bar i { animation: fill-bar .7s ease-out; transform-origin: left }
+@keyframes fill-bar { from { transform: scaleX(0) } }

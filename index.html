@@ -14,6 +14,13 @@
   <link rel="stylesheet" href="ui/nutrition.css">
 </head>
 <body>
+  <dialog id="preferences" aria-labelledby="settings-title">
+    <h2 id="settings-title">视听设置</h2>
+    <label>音乐<input type="checkbox" name="music"></label>
+    <label>音效<input type="checkbox" name="effects"></label>
+    <label>减少动态效果<input type="checkbox" name="reduced"></label>
+    <form method="dialog"><button class="primary">完成</button></form>
+  </dialog>
   <main></main>
   <nav aria-label="快捷导航"></nav>
   <div id="warning" role="alert"></div>
