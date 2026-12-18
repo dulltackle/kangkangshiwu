@@ -233,6 +233,7 @@ export function table(root) {
   root.innerHTML = `<section class="sheet personal"><h1>餐桌 · 我的食谱</h1>
     <div class="dialog">${cat(1)}<p>先定一人的实吃量，找齐小票和计时单。没把握的先留空，核实安全后再试吃。</p></div>
     <div class="sand-menu"><button class="primary" data-new>${state.mealDraft ? '继续单餐草稿' : '新建单餐'}</button>
+    <button data-go="planner">周计划</button>
     ${state.mealDraft ? '<button data-discard>放弃草稿</button>' : ''}</div>
     ${[...records].reverse().map(a => `<article class="receipt"><h3>${label(a)}</h3>
       <p>${esc(a.date)} · ${slots[a.slot]} · ${methods[a.method]} · ${Object.keys(a.grams).map(id => foods[id].name).join('、')}</p>
