@@ -111,10 +111,21 @@ module.exports = async ({ page, click, see, choose, shot }) => {
   await see('最高 3 星')
   await click('第 2 关 · 哪份能进入午餐榜？ 开始挑战')
 
-  async function begin(prediction) {
+  async function begin(prediction, group, choice) {
     await click('跳过引导')
+    await expect(page.getByRole('button', { name: '开始操作' })).toBeDisabled()
     await click(prediction)
     await click('开始操作')
+    await choose(group, choice)
+    await click('撤销')
+    const selected = page.getByRole('group', { name: group, exact: true }).getByRole('button', { pressed: true })
+    await expect(selected).toHaveCount(0)
+    await choose(group, choice)
+    await click('重玩本关')
+    await expect(page.getByRole('button', { name: '开始操作' })).toBeDisabled()
+    await click(prediction)
+    await click('开始操作')
+    await expect(selected).toHaveCount(0)
   }
   async function wrong(group, choice, reason) {
     await choose(group, choice)
@@ -134,7 +145,7 @@ module.exports = async ({ page, click, see, choose, shot }) => {
     await page.getByText('原始数据与公式条款').first().click()
     await see('第 5.1 节')
   }
-  await begin('都能参加')
+  await begin('都能参加', '送入午餐席', '苹果切片')
   await shot('candidates')
   await choose('送入午餐席', '清炒青菜')
   await click('揭晓结果')
@@ -147,7 +158,7 @@ module.exports = async ({ page, click, see, choose, shot }) => {
   await choose('把苹果放在哪里？', '当天加餐')
   await finish('86.50')
   await click('下一关')
-  await begin('便宜的胜出')
+  await begin('便宜的胜出', '哪份综合分高？', '乙餐')
   await wrong('哪份综合分高？', '甲餐', '营养少 5 分')
   await choose('哪份综合分高？', '乙餐')
   await choose('甲的成本分高多少？', '2 分')
@@ -155,7 +166,7 @@ module.exports = async ({ page, click, see, choose, shot }) => {
   await finish('83.50')
   await see('86.50')
   await click('下一关')
-  await begin('最快的一份')
+  await begin('最快的一份', '选一份午餐', '甲')
   await wrong('选一份午餐', '乙', '多用 2 分钟')
   await wrong('选一份午餐', '丙', '多花 1 元')
   await choose('选一份午餐', '甲')

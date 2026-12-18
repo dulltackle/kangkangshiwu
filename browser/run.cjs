@@ -8,9 +8,17 @@ async function play(browser, touch, chapters) {
   page.on('pageerror', error => errors.push(error))
   page.setDefaultTimeout(4000)
   const mode = touch ? 'touch' : 'mouse'
-  function click(name, root = page) {
+  async function click(name, root = page) {
     const button = root.getByRole('button', { name, exact: true })
-    return touch ? button.tap() : button.click()
+    if (touch) await button.tap()
+    else await button.click()
+    const visible = await page.getByRole('main').innerText()
+    expect(visible).not.toMatch(/市商务|省政府|县城|区政府|模拟数据|虚拟数据|https?:/)
+    if (name === '揭晓结果') {
+      const level = visible.match(/第 \d+ 关/)
+      const result = visible.match(/这次获得 \d+ 星/)
+      if (level && result) console.log(mode, level[0], result[0])
+    }
   }
   const see = text => expect(page.getByText(text).first()).toBeVisible()
   const choose = (name, text) => click(text, page.getByRole('group', { name, exact: true }))

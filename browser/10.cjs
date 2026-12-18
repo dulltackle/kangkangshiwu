@@ -147,8 +147,27 @@ module.exports = async ({ page, click, choose, see, shot }) => {
   await shot('complete')
   await click('任务板')
   await see('120 / 120')
+  await expect(page.getByRole('button', { name: /最高 3 星 · 重玩/ })).toHaveCount(40)
   await see('持续随机挑战')
   await click('厨房')
+  await click('书本')
+  const books = { 规则: 11, 食材: 60, 厨具: 7, 食谱: 20, 公式: 12 }
+  const main = page.getByRole('main')
+  for (const [book, count] of Object.entries(books)) {
+    if (book !== '规则') await click(book)
+    await see(`已解锁 ${count} / ${count} · 已集齐`)
+    const names = (await main.getByRole('button').allInnerTexts())
+      .filter(text => text !== '返回厨房' && !Object.hasOwn(books, text))
+    expect(new Set(names).size).toBe(count)
+    for (const name of names) {
+      await click(name)
+      await expect(main.getByRole('heading', { name, exact: true })).toBeVisible()
+      await see('评分标准 · 第')
+      if (book === '食材') await see('历史零售估算')
+    }
+  }
+  await shot('atlas-complete')
+  await click('返回厨房')
   await click('继续冒险')
   await see('这次获得 3 星')
 }
