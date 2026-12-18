@@ -3,6 +3,8 @@ import { cat, icon } from './view.mjs'
 import { chapters, levels } from './catalog.mjs'
 import { sandbox } from './sandbox.mjs'
 import { play } from './play.mjs'
+import { cabinet, kitchenDecor } from './cabinet.mjs'
+import { learning } from './learning.mjs'
 
 const root = document.querySelector('main')
 const nav = document.querySelector('nav')
@@ -15,8 +17,10 @@ function kitchen(current) {
   root.innerHTML = `<section class="kitchen">
     <div class="brand"><h1>康康<span>食屋</span></h1><b>用更少的精力，吃好每一顿</b></div>
     <button class="count" data-go="mine" aria-label="查看星级">${icon('star')} ${stars()}</button>
+    <button class="stove-door" data-go="sandbox" aria-label="灶台 · 自由搭配">灶台</button>
+    <button class="cabinet-door" data-go="cabinet">展示柜</button>
+    ${kitchenDecor()}
     <div class="guide">${cat()}<p><b>星星</b>${game ? '一起接着做吧！' : '今天，吃点什么呢？'}</p></div>
-    <button class="stove" data-go="sandbox" aria-label="灶台 · 自由搭配">灶台<span> · 自由搭配</span></button>
     <div class="board">
       <button data-go="map">任务板 <span aria-hidden="true">❯</span></button>
       <strong>第 ${current.chapter.number} 章 · ${current.chapter.title}</strong>
@@ -29,6 +33,7 @@ function kitchen(current) {
 function overview(page) {
   root.innerHTML = `<section class="sheet">
     <h1>${page === 'mine' ? '我的星级' : '任务板'} <span class="badge">${icon('star')} ${stars()} / ${levels.length * 3}</span></h1>
+    ${page === 'mine' ? learning() : ''}
     ${chapters.map(chapter => `<h2>第 ${chapter.number} 章 · ${chapter.title}</h2>
       <div class="grid">${levels.filter(l => l.chapter === chapter).map(level => {
         const n = level.number
@@ -43,16 +48,26 @@ function overview(page) {
   </section>`
 }
 
-function go(page) {
+function go(page, exercise) {
   const current = levels.find(level => level.number === state.current)
   nav.innerHTML = Object.entries(tabs).map(([key, name]) =>
     `<button data-go="${key}" aria-current="${key === (page === 'play' ? 'map' : page)}">${icon(key)}${name}</button>`
   ).join('')
   if (page === 'home') kitchen(current)
+  else if (page === 'cabinet' || page === 'decor') cabinet(root, page === 'decor')
   else if (page === 'play') play(root, current, start)
   else if (page === 'sandbox') sandbox(root)
+  else if (exercise) play(root, exercise, practice, true)
   else overview(page)
   window.scrollTo(0, 0)
+}
+
+function practice(n, reset = false) {
+  const level = levels.find(item => item.number === n)
+  const previous = levels[levels.indexOf(level) - 1]
+  if (!level || !state.learning?.[n] || (previous && !state.stars[previous.number])) return
+  if (reset) delete state.practice[n]
+  go('mine', level)
 }
 
 function start(n, reset = false) {
@@ -67,6 +82,7 @@ document.addEventListener('click', e => {
   if (!button) return
   const { go: page, start: number } = button.dataset
   if (page) go(page)
+  if (button.dataset.practice) practice(+button.dataset.practice)
   if (number) start(+number, !button.classList.contains('primary') && !!state.stars[number])
 })
 

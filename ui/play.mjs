@@ -2,6 +2,8 @@ import { state, save } from './store.mjs'
 import { cat, esc, meal } from './view.mjs'
 import { levels } from './catalog.mjs'
 import { scoreCard } from './score.mjs'
+import { rewardFeedback } from './cabinet.mjs'
+import { recordLearning } from './learning.mjs'
 
 function choices(label, options, value, field) {
   return `<fieldset><legend>${label}</legend><div class="choices">${options.map(option => {
@@ -21,12 +23,13 @@ function evaluate(level, a) {
   return { checks, stars: pass ? 1 + checks.slice(-2).filter(item => item.ok).length : 0 }
 }
 
-function review(level, a, next) {
+function review(level, a, next, practice, rewards) {
   const { stars, checks } = evaluate(level, a)
   return `<div class="dialog">${cat(stars ? 5 : 3)}<p>
       <b>${stars ? '过关啦！' : '再想一想'}这次获得 ${stars} 星 ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</b>
       你的预测 · ${esc(a.prediction)}<br>实际 · ${esc(level.actual)}
     </p></div>
+    ${rewards}
     <div class="checks">${checks.map(({ label, value, ok, why }) =>
       `<p class="${ok ? 'yes' : 'no'}"><b>${ok ? '✓ 达成' : '待改'} · ${esc(label)}　${esc(value ?? '未选')}</b><br>${esc(why)}</p>`
     ).join('')}</div>
@@ -34,14 +37,16 @@ function review(level, a, next) {
     ${(level.results?.(a) ?? []).map(({ title, result }) => scoreCard(result, title)).join('')}
     <div class="actions">
       <button id="retry">改一处</button><button id="reset">重玩本关</button>
+      ${practice ? '<button data-go="mine">返回错题本</button>' : ''}
       ${stars && next ? '<button class="primary" id="next">下一关</button>' : ''}
     </div>`
 }
 
-export function play(root, level, start) {
+export function play(root, level, start, practice = false) {
   const { number, title, goal, bonuses, question, prediction, fields = [] } = level
-  const next = levels[levels.indexOf(level) + 1]
-  const game = state.games[number] ??= { step: 'predict', answers: level.initial?.() ?? {}, history: [] }
+  const next = !practice && levels[levels.indexOf(level) + 1]
+  const games = practice ? (state.practice ??= {}) : state.games
+  const game = games[number] ??= { step: 'predict', answers: level.initial?.() ?? {}, history: [] }
   save()
 
   function change(patch, redraw = true) {
@@ -55,12 +60,12 @@ export function play(root, level, start) {
     if (redraw) draw()
   }
 
-  function draw() {
+  function draw(rewards = '') {
     const a = game.answers
     const predict = game.step === 'predict'
     root.innerHTML = `<section class="sheet">
       <header>
-        <small>第 ${level.chapter.number} 章 · ${level.chapter.title} ／ 第 ${number} 关</small>
+        <small>${practice ? '错题复练 · ' : ''}第 ${level.chapter.number} 章 · ${level.chapter.title} ／ 第 ${number} 关</small>
         <h1>${title}</h1>
         <div class="goals">${[goal, ...bonuses].map(text => `<span>${text}</span>`).join('')}</div>
       </header>
@@ -68,7 +73,7 @@ export function play(root, level, start) {
         ${game.skip ? '' : `<div class="dialog">${cat(1)}<p><b>星星</b>${question}</p><button id="skip">跳过引导</button></div>`}
         ${choices(game.skip ? '先预测 · ' + question : '先预测，再动手', prediction, a.prediction, 'prediction')}
         <div class="actions"><button class="primary" id="begin" ${a.prediction ? '' : 'disabled'}>开始操作</button></div>`
-        : game.step === 'review' ? review(level, a, next)
+        : game.step === 'review' ? review(level, a, next, practice, rewards)
         : `${level.intro ?? ''}${level.work?.(a) ?? ''}
           ${fields.map((field, i) =>
             (i === fields.length - 2 ? '<h2>加星挑战 · 选做</h2>' : '') +
@@ -85,10 +90,10 @@ export function play(root, level, start) {
       const button = root.querySelector('#' + id)
       if (button) button.onclick = fn
     }
-    function step(name) {
+    function step(name, rewards) {
       game.step = name
       save()
-      draw()
+      draw(rewards)
       window.scrollTo(0, 0)
     }
     bind('skip', () => { game.skip = true; step('predict') })
@@ -103,9 +108,12 @@ export function play(root, level, start) {
         root.querySelector('.actions [role=alert]').textContent = problem
         return
       }
-      const { stars } = evaluate(level, game.answers)
+      const { stars, checks } = evaluate(level, game.answers)
+      if (!practice && state.practice?.[number]?.step === 'review') delete state.practice[number]
+      recordLearning(level, game.answers.prediction, checks)
+      const before = { ...state.stars }
       if (stars) state.stars[number] = Math.max(stars, state.stars[number] || 0)
-      step('review')
+      step('review', rewardFeedback(before))
     })
     for (const button of root.querySelectorAll('[data-field]')) {
       button.onclick = () => {
