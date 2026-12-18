@@ -5,6 +5,7 @@ import { levels } from './catalog.mjs'
 import { scoreCard } from './score.mjs'
 import { rewardFeedback } from './cabinet.mjs'
 import { recordLearning } from './learning.mjs'
+import { eventEntry } from './events.mjs'
 
 function choices(label, options, value, field) {
   return `<fieldset><legend>${label}</legend><div class="choices">${options.map(option => {
@@ -68,6 +69,7 @@ export function play(root, level, start, practice = false) {
       <header>
         <small>${practice ? '错题复练 · ' : ''}第 ${level.chapter.number} 章 · ${level.chapter.title} ／ 第 ${number} 关</small>
         <h1>${title}</h1>
+        ${!practice && number >= 25 ? eventEntry() : ''}
         <div class="goals">${[goal, ...bonuses].map(text => `<span>${text}</span>`).join('')}</div>
       </header>
       ${predict ? `

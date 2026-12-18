@@ -6,6 +6,7 @@ import { sandbox } from './sandbox.mjs'
 import { play } from './play.mjs'
 import { cabinet, kitchenDecor } from './cabinet.mjs'
 import { learning } from './learning.mjs'
+import { eventEntry, eventRound } from './events.mjs'
 
 const root = document.querySelector('main')
 const nav = document.querySelector('nav')
@@ -56,6 +57,7 @@ function overview(page) {
   root.innerHTML = `<section class="sheet">
     <h1>${page === 'mine' ? '我的星级' : '任务板'} <span class="badge">${icon('star')} ${stars()} / ${levels.length * 3}</span></h1>
     ${page === 'mine' ? '<button class="settings">视听设置</button>' + learning() : ''}
+    ${page === 'map' ? eventEntry() : ''}
     ${chapters.map(chapter => `<h2>第 ${chapter.number} 章 · ${chapter.title}</h2>
       <div class="grid">${levels.filter(l => l.chapter === chapter).map(level => {
         const n = level.number
@@ -79,6 +81,7 @@ function go(page, exercise) {
   if (page === 'home') kitchen(current)
   else if (page === 'cabinet' || page === 'decor') cabinet(root, page === 'decor')
   else if (page === 'play') play(root, current, start)
+  else if (page === 'events') eventRound(root)
   else if (page === 'sandbox') sandbox(root)
   else if (exercise) play(root, exercise, practice, true)
   else overview(page)
