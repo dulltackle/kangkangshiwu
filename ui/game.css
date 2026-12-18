@@ -47,7 +47,7 @@ nav {
 nav button {
   border-radius: 40px; display: flex; align-items: center; justify-content: center;
   gap: 8px; background: transparent; border-color: transparent; box-shadow: none;
-  min-width: 116px; font-size: 17px; padding: 6px 16px;
+  min-width: 116px; font-size: 17px; padding: 6px 16px; white-space: nowrap;
 }
 nav button[aria-current=true] { background: #c5e5ba; border-color: #82b985; color: #22523b }
 #warning:not(:empty) { position: fixed; top: 0; z-index: 10; background: #85361f; color: white; padding: 8px }

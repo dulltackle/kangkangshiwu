@@ -47,7 +47,10 @@ function kitchen(current) {
       <button class="primary" data-start="${current.number}">${game ? '继续冒险' : '开始第一关'} <span aria-hidden="true">▶</span></button>
     </div>
     <div class="stations">
+      <button class="fridge-door" data-go="foods">冰箱</button>
       <button class="stove-door" data-go="sandbox" aria-label="灶台 · 自由搭配">灶台</button>
+      <button class="book-door" data-go="rules">书本</button>
+      <button class="lab-door" data-go="lab">实验台</button>
       <button class="cabinet-door" data-go="cabinet">展示柜</button>
     </div>
   </section>`

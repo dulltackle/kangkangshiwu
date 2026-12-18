@@ -6,6 +6,11 @@
 .study .calculation { background: #e1f2d8; border-radius: 12px; padding: 8px 12px; margin: 0 }
 .study .curve-grid .choices { margin-bottom: 12px }
 .study .choices button { padding: 8px }
+.study-content > .choices, .laboratory > .choices { display: grid; grid-template-columns: repeat(5, 1fr) }
+@media (max-width: 365px) {
+  .study .choices button { padding-inline: 3px }
+  .study .curve-grid > div { padding: 10px; font-size: 14px }
+}
 .study .curve-grid .choices button { font-size: 15px; padding-inline: 4px }
 .study h1 { min-height: 48px; display: flex; align-items: center }
 .study-back { float: right; padding: 6px 10px; font-size: 15px }

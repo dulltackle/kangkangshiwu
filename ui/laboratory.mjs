@@ -76,15 +76,15 @@ export function laboratory(root) {
         if (scope === 'day') plan.share = 1
         plan.days[0].meals[0].burden.time = [{ kind: 'active', minutes: active }, { kind, minutes: wait }]
         const { metrics, scores } = scoreBurden(plan)
-        value = +(metrics.weightedMin / plan.share).toFixed(1)
-        root.querySelector('.calculation').innerHTML = `折算 ${metrics.weightedMin} 分钟 · ${active} ＋ ${wait} × ${coefficients[kind]} ＝ ${metrics.weightedMin} 分钟
-          <br>${scope === 'day' ? '' : '除以 1/3，'}等效日均 ${value} 分钟
+        value = metrics.weightedMin / plan.share
+        root.querySelector('.calculation').innerHTML = `折算 · ${active} ＋ ${wait} × ${coefficients[kind]} ＝ ${metrics.weightedMin} 分钟
+          <br>${scope === 'day' ? '' : '除以 1/3，'}等效日均 ${+value.toFixed(1)} 分钟
           <br><b>便利 ${scores.convenience[0].toFixed(2)} / 25 分</b>
           <small>时间分另加操作 3、采购储存 3、决策 2 分。</small>`
       }
       let plot = curve
       if (nodes) {
-        const end = Math.max(max ?? 50, Math.ceil(value / 10) * 10)
+        const end = Math.max(max ?? 50, Math.ceil(+value.toFixed(1) / 10) * 10)
         const points = [0, ...nodes.map(([x]) => x), end]
         const ticks = end > 90 ? [0, 20, 45, end] : end > 50 ? [0, 10, 20, 30, 45, end] : points
         plot = { ...curve, max: end, points, ticks: time ? ticks : points }
@@ -93,7 +93,7 @@ export function laboratory(root) {
       root.querySelector('output').textContent = `${result} / ${limit} 分`
       root.querySelector('.plot').innerHTML = curveChart(plot, value, score)
       root.querySelector('.derivation').textContent = nodes
-        ? `节点间按直线计分。${interpolation(nodes, value, unit)}。`
+        ? `节点间按直线计分。${interpolation(nodes, +value.toFixed(1), unit)}。`
         : key === 'fat' ? `按全天 1950 kcal，${value}% × 1950 ÷ 9 ≈ ${(value * 1950 / 900).toFixed(2)} g 脂肪。`
         : `代入 ${value} ${unit}，得 ${result} 分。各项独立封顶。`
     }
