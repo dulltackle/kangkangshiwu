@@ -3,6 +3,7 @@ import { cat, icon } from './view.mjs'
 import { chapters, levels } from './catalog.mjs'
 import { play } from './play.mjs'
 import { cabinet, kitchenDecor } from './cabinet.mjs'
+import { learning } from './learning.mjs'
 
 const root = document.querySelector('main')
 const nav = document.querySelector('nav')
@@ -30,6 +31,7 @@ function kitchen(current) {
 function overview(page) {
   root.innerHTML = `<section class="sheet">
     <h1>${page === 'mine' ? '我的星级' : '任务板'} <span class="badge">${icon('star')} ${stars()} / ${levels.length * 3}</span></h1>
+    ${page === 'mine' ? learning() : ''}
     ${chapters.map(chapter => `<h2>第 ${chapter.number} 章 · ${chapter.title}</h2>
       <div class="grid">${levels.filter(l => l.chapter === chapter).map(level => {
         const n = level.number
@@ -44,7 +46,7 @@ function overview(page) {
   </section>`
 }
 
-function go(page) {
+function go(page, exercise) {
   const current = levels.find(level => level.number === state.current)
   nav.innerHTML = Object.entries(tabs).map(([key, name]) =>
     `<button data-go="${key}" aria-current="${key === (page === 'play' ? 'map' : page)}">${icon(key)}${name}</button>`
@@ -52,8 +54,17 @@ function go(page) {
   if (page === 'home') kitchen(current)
   else if (page === 'cabinet' || page === 'decor') cabinet(root, page === 'decor')
   else if (page === 'play') play(root, current, start)
+  else if (exercise) play(root, exercise, practice, true)
   else overview(page)
   window.scrollTo(0, 0)
+}
+
+function practice(n, reset = false) {
+  const level = levels.find(item => item.number === n)
+  const previous = levels[levels.indexOf(level) - 1]
+  if (!level || !state.learning?.[n] || (previous && !state.stars[previous.number])) return
+  if (reset) delete state.practice[n]
+  go('mine', level)
 }
 
 function start(n, reset = false) {
@@ -68,6 +79,7 @@ document.addEventListener('click', e => {
   if (!button) return
   const { go: page, start: number } = button.dataset
   if (page) go(page)
+  if (button.dataset.practice) practice(+button.dataset.practice)
   if (number) start(+number, !button.classList.contains('primary') && !!state.stars[number])
 })
 
