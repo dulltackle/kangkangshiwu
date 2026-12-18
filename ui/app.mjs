@@ -5,10 +5,12 @@ import { sandbox } from './sandbox.mjs'
 import { play } from './play.mjs'
 import { cabinet, kitchenDecor } from './cabinet.mjs'
 import { learning } from './learning.mjs'
+import { laboratory } from './laboratory.mjs'
+import { atlas } from './atlas.mjs'
 
 const root = document.querySelector('main')
 const nav = document.querySelector('nav')
-const tabs = { home: '厨房', map: '关卡', mine: '我的' }
+const tabs = { home: '厨房', map: '关卡', lab: '实验室', mine: '我的' }
 const stars = () => Object.values(state.stars).reduce((a, b) => a + b, 0)
 
 function kitchen(current) {
@@ -48,7 +50,36 @@ function overview(page) {
   </section>`
 }
 
+function study(page) {
+  const fromKitchen = root.querySelector('.kitchen')
+  const fromLab = root.querySelector('.laboratory')
+  const previous = [...root.childNodes]
+  const previousNav = nav.innerHTML
+  const y = window.scrollY
+  const destination = fromKitchen ? '厨房' : fromLab ? '实验室' : '原页'
+  root.innerHTML = `<section class="sheet study">
+    <button class="study-back">返回${destination}</button><div class="study-content"></div>
+  </section>`
+  const back = root.querySelector('.study-back')
+  back.onclick = () => {
+    if (fromKitchen) return go('home')
+    root.replaceChildren(...previous)
+    nav.innerHTML = previousNav
+    window.scrollTo(0, y)
+  }
+  const content = root.querySelector('.study-content')
+  if (page === 'lab') laboratory(content)
+  else atlas(content, page)
+  for (const button of nav.querySelectorAll('button')) {
+    button.setAttribute('aria-current', button.dataset.go === 'lab' && page === 'lab')
+    if (fromLab && button.dataset.go === 'lab') button.onclick = back.onclick
+  }
+  window.scrollTo(0, 0)
+}
+
 function go(page, exercise) {
+  if (page === 'lab' && root.querySelector('.laboratory')) return
+  if (['lab', 'rules', 'foods'].includes(page)) return study(page)
   const current = levels.find(level => level.number === state.current)
   nav.innerHTML = Object.entries(tabs).map(([key, name]) =>
     `<button data-go="${key}" aria-current="${key === (page === 'play' ? 'map' : page)}">${icon(key)}${name}</button>`

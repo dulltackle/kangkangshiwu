@@ -16,7 +16,7 @@ export function nutrientScore(key, value) {
   return (day.parts[key] ?? day.components[key])[0]
 }
 
-export function curveChart({ label, unit, max, points, limit }, value, score) {
+export function curveChart({ label, unit, max, points, ticks = points, limit }, value, score) {
   const x = n => 22 + n / max * 224
   const y = n => 88 - score(n) / limit * 74
   return `<svg role="img" aria-label="${esc(label)} ${Number(value)} ${esc(unit)}，得 ${score(value).toFixed(2)} 分" viewBox="0 0 272 114">
@@ -25,6 +25,6 @@ export function curveChart({ label, unit, max, points, limit }, value, score) {
     <path d="M${x(value)} 88V${y(value)}" stroke="#ac4529" stroke-width="2" stroke-dasharray="4"/>
     <circle cx="${x(value)}" cy="${y(value)}" r="6" fill="#df5c2d" stroke="white" stroke-width="2"/>
     <g fill="currentColor" font-size="12" text-anchor="middle"><text x="9" y="17">${Number(limit)}</text>
-      ${points.map(n => `<text x="${x(n)}" y="106">${Number(n)}</text>`).join('')}</g>
+      ${ticks.map(n => `<text x="${x(n)}" y="106">${Number(n)}</text>`).join('')}</g>
   </svg>`
 }
